@@ -192,7 +192,7 @@ async function vanishAndSubmit() {
 	const value = inputEl?.value || "";
 	if (value && inputEl) {
 		const maxX = newDataRef.reduce(
-			(prev, current) => (current.x > prev ? current.x : prev),
+			(prev, current) => Math.max(current.x, prev),
 			0,
 		);
 		animate(maxX);

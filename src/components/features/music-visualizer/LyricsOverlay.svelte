@@ -60,7 +60,7 @@ function syncLyricOffset() {
 		return;
 	}
 
-	const nextIndex = currentIndex >= 0 ? currentIndex : 0;
+	const nextIndex = Math.max(currentIndex, 0);
 	const activeEl = trackEl.querySelector<HTMLElement>(
 		`[data-lyric-index="${nextIndex}"]`,
 	);

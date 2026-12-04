@@ -50,7 +50,7 @@ jobs:
       - name: Setup Biome
         uses: biomejs/setup-biome@f382a98e582959e6aaac8e5f8b17b31749018780 # v2.5.0
         with:
-          version: latest
+          version: 2.4.15
 
       # 步骤 1：先检查，如果有问题则继续，没问题则跳过后续步骤
       - name: Check with Biome
