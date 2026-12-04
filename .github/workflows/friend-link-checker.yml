@@ -8,9 +8,7 @@ on:
 
 jobs:
   update-friends:
-    # 钉在 Ubuntu 24.04：ubuntu-latest 已迁移到 26.04，而项目锁定的 playwright 1.59 不支持
-    # ubuntu26.04-x64（playwright install 会直接报错退出）。等 playwright 升到 1.64.1+ 再改回 latest。
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       issues: write
