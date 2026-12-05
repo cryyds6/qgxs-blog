@@ -118,7 +118,7 @@ async function loadUmamiPageviewLookup({
 		throw new Error("Umami share response did not include a website ID");
 
 	const response = await fetch(
-		`${normalizedApiBase}/api/websites/${websiteId}/metrics?startAt=0&endAt=${Date.now()}&type=path&limit=1000`,
+		`${normalizedApiBase}/api/websites/${websiteId}/metrics?startAt=0&endAt=${Date.now()}&type=path&limit=5000`,
 		{
 			headers: {
 				"x-umami-share-context": "1",

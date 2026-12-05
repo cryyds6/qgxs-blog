@@ -2,6 +2,7 @@
 import ArticleCard from "@/components/pages/article-list/ArticleCard.astro";
 import ArticlePagination from "@/components/pages/article-list/ArticlePagination.astro";
 import PinnedArticleList from "@/components/pages/article-list/PinnedArticleList.astro";
+import { commentConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation-client";
 import type {
@@ -33,6 +34,11 @@ const {
 const totalPostLabel = i18n(
 	totalPosts === 1 ? I18nKey.postCount : I18nKey.postsCount,
 );
+const walineServerUrl = commentConfig.waline?.serverURL ?? "";
+const walinePageviewsEnabled =
+	commentConfig.type === "waline" &&
+	!!commentConfig.waline?.visitorCount &&
+	!!walineServerUrl;
 ---
 
 <div
@@ -41,6 +47,8 @@ const totalPostLabel = i18n(
 	data-article-list-umami-enabled={umamiPageviews?.enabled ? "true" : "false"}
 	data-article-list-umami-api-base={umamiPageviews?.apiBase || ""}
 	data-article-list-umami-share-id={umamiPageviews?.shareId || ""}
+	data-article-list-waline-enabled={walinePageviewsEnabled ? "true" : "false"}
+	data-article-list-waline-server={walineServerUrl}
 >
 	<PinnedArticleList
 		posts={pinnedPosts}
@@ -88,6 +96,7 @@ const totalPostLabel = i18n(
 </div>
 
 <script>
+	import { getPageview } from "@waline/api";
 	import {
 		createArticleCoverLifecycle,
 		parseArticleCoverApiUrls,
@@ -194,6 +203,49 @@ const totalPostLabel = i18n(
 					pageviewLookup = createEmptyUmamiPageviewLookup();
 					renderPageviews();
 				});
+		}
+
+		// 评论区是自绘 UI，官方 Waline 客户端不会加载；列表页只批量读计数、不自增
+		const canLoadWalinePageviews =
+			!canLoadPageviews &&
+			articleList.dataset.articleListWalineEnabled === "true" &&
+			!!articleList.dataset.articleListWalineServer;
+		if (canLoadWalinePageviews) {
+			const paths = [
+				...new Set(
+					[
+						...articleList.querySelectorAll<HTMLElement>(
+							"[data-article-list-pageview]",
+						),
+					]
+						.map((node) => node.dataset.articleListPageviewPath || "")
+						.filter(Boolean),
+				),
+			];
+			if (paths.length > 0) {
+				void getPageview({
+					serverURL: articleList.dataset.articleListWalineServer || "",
+					lang: document.documentElement.lang || "zh-CN",
+					paths,
+				})
+					.then((rows) => {
+						if (disposed) return;
+						const lookup = new Map<string, number>();
+						paths.forEach((path, index) => {
+							lookup.set(
+								normalizeUmamiPageviewPath(path),
+								Number(rows?.[index]?.time) || 0,
+							);
+						});
+						pageviewLookup = lookup;
+						renderPageviews();
+					})
+					.catch(() => {
+						if (disposed) return;
+						pageviewLookup = createEmptyUmamiPageviewLookup();
+						renderPageviews();
+					});
+			}
 		}
 
 		cleanupActiveArticleList = () => {

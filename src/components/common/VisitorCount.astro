@@ -36,7 +36,7 @@ const visitorConfigMap: Record<
 		enabled: !!commentConfig.waline?.visitorCount,
 		selectorId: "",
 		dataAttr: "waline-pageview-count",
-		dataPath: path,
+		dataPath: umamiPageviewPath,
 	},
 	artalk: {
 		enabled: !!commentConfig.artalk?.visitorCount,
@@ -47,6 +47,7 @@ const visitorConfigMap: Record<
 };
 
 const config = visitorConfigMap[type];
+const walineServerUrl = commentConfig.waline?.serverURL ?? "";
 ---
 
 {enabled && umamiPageviewsEnabled && (
@@ -81,7 +82,12 @@ const config = visitorConfigMap[type];
 )}
 
 {enabled && !umamiPageviewsEnabled && config?.enabled && (
-  <div class="flex items-center">
+  <div
+    class="flex items-center"
+    data-waline-pageview={type === "waline" ? "" : undefined}
+    data-waline-server={type === "waline" ? walineServerUrl : undefined}
+    data-waline-path={type === "waline" ? config.dataPath : undefined}
+  >
     {compact ? (
       <>
         <span
@@ -89,6 +95,7 @@ const config = visitorConfigMap[type];
           id={config.selectorId || undefined}
           class:list={[config.dataAttr]}
           data-path={config.dataPath || undefined}
+          data-waline-pageview-value={type === "waline" ? "" : undefined}
         >-</span>
         <span class="text-50 text-sm font-medium" style="margin-left:0.15rem">
           {i18n(I18nKey.readTimes)}
@@ -107,6 +114,7 @@ const config = visitorConfigMap[type];
           id={config.selectorId || undefined}
           class:list={[config.dataAttr]}
           data-path={config.dataPath || undefined}
+          data-waline-pageview-value={type === "waline" ? "" : undefined}
         >
           {i18n(I18nKey.pageViewsLoading)}
         </span>
@@ -116,6 +124,7 @@ const config = visitorConfigMap[type];
 )}
 
 <script>
+	import { updatePageview } from "@waline/api";
 	import {
 		getUmamiPageviewLookup,
 		normalizeUmamiPageviewPath,
@@ -147,8 +156,30 @@ const config = visitorConfigMap[type];
 		}
 	}
 
+	// 评论区是自绘 UI，官方 Waline 客户端不会加载，占位符需要在这里自己回填。
+	// 文章页每次挂载都记一次浏览（updatePageview 自增并返回最新计数）。
+	async function fillWalinePageviews() {
+		const nodes = document.querySelectorAll<HTMLElement>("[data-waline-pageview]");
+		if (nodes.length === 0) return;
+		const lang = document.documentElement.lang || "zh-CN";
+		for (const node of nodes) {
+			const serverURL = node.dataset.walineServer;
+			if (!serverURL) continue;
+			const value = node.querySelector<HTMLElement>("[data-waline-pageview-value]");
+			const path = node.dataset.walinePath || window.location.pathname;
+			try {
+				const rows = await updatePageview({ serverURL, lang, path });
+				const count = Number(rows?.[0]?.time) || 0;
+				if (value) value.textContent = count.toLocaleString();
+			} catch {
+				if (value) value.textContent = "—";
+			}
+		}
+	}
+
 	function run() {
 		void fillUmamiPageviews();
+		void fillWalinePageviews();
 	}
 
 	// 注意：astro:page-load 是 @swup/astro 挂在 swup 的 page:view 上桥接出来的，
