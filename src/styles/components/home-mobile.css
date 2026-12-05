@@ -36,28 +36,6 @@
 	text-align: center;
 }
 
-/* 顶部淡彩虹衬底：tint 七色横排，mask 向下渐隐，只做氛围不压内容 */
-.home-mobile-hero::before {
-	content: "";
-	position: absolute;
-	inset: 0 0 auto;
-	height: 20rem;
-	background: linear-gradient(
-		90deg,
-		var(--tnt-red),
-		var(--tnt-orange),
-		var(--tnt-yellow),
-		var(--tnt-green),
-		var(--tnt-cyan),
-		var(--tnt-blue),
-		var(--tnt-purple)
-	);
-	-webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-	mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
-	opacity: 0.85;
-	pointer-events: none;
-}
-
 .home-mobile-hero__main {
 	/* 显式撑满，名字/职业/简介才按整行居中，不随最长一行抖动 */
 	width: 100%;
@@ -166,10 +144,30 @@
 	letter-spacing: 0.05em;
 	line-height: 1.8;
 	text-wrap: balance;
-	color: var(--dpk-cyan);
+	/* 整句一条横向浅彩虹渐变（bright 七色），不做逐字分色 */
+	background-image: linear-gradient(
+		90deg,
+		var(--brk-red),
+		var(--brk-orange),
+		var(--brk-yellow),
+		var(--brk-green),
+		var(--brk-cyan),
+		var(--brk-blue),
+		var(--brk-purple)
+	);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	/* 渐变字配中性淡影保留错位立体感，避免单色影与彩虹撞色 */
 	text-shadow:
-		0.06em 0.06em 0 color-mix(in srgb, var(--brk-cyan) 30%, transparent),
-		0.13em 0.13em 0 color-mix(in srgb, var(--brk-cyan) 12%, transparent);
+		0.06em 0.06em 0 rgba(0, 0, 0, 0.1),
+		0.13em 0.13em 0 rgba(0, 0, 0, 0.05);
+}
+
+:root.dark .home-mobile-hero__bio {
+	text-shadow:
+		0.06em 0.06em 0 rgba(255, 255, 255, 0.1),
+		0.13em 0.13em 0 rgba(255, 255, 255, 0.05);
 }
 
 .home-mobile-hero__foot {
