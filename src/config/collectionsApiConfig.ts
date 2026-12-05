@@ -32,7 +32,8 @@ export const collectionsApiConfig: CollectionsApiConfig = {
 				{
 					name: "waline | 评论服务",
 					url: "https://waline.3181314.xyz",
-					description: "（自用）Vercel部署waline评论服务，一款简洁、安全的评论系统。",
+					description:
+						"（自用）Vercel部署waline评论服务，一款简洁、安全的评论系统。",
 					icon: "https://www.3181314.xyz/icon.jpeg",
 					enabled: true,
 				},
