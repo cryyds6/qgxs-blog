@@ -5,7 +5,7 @@ import * as path from "node:path";
 import CoverImage from "@components/common/CoverImageArt.astro";
 import Icon from "@components/common/Icon.astro";
 import type { ImageMetadata } from "astro";
-import { homeConfig, siteConfig } from "@/config";
+import { getUmamiApiBase, homeConfig, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation-client";
 import type { CoverImageSource } from "@/types/cover-image";
@@ -103,9 +103,7 @@ const contactItems = homeConfig.links.map((link) => ({
 	href: link.url,
 }));
 const umamiConfig = siteConfig.analytics?.umamiAnalytics;
-const statsBaseUrl = umamiConfig?.scriptUrl
-	? new URL(umamiConfig.scriptUrl).origin
-	: "";
+const statsBaseUrl = getUmamiApiBase();
 const statsShareId = umamiConfig?.shareId ?? "";
 ---
 

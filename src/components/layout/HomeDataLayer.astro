@@ -6,7 +6,7 @@ import HomeGuideArt from "@components/layout/HomeGuideArt.astro";
 import HomeGuideFrame from "@components/layout/HomeGuideFrame.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation-client";
-import { homeConfig, siteConfig } from "@/config";
+import { getUmamiApiBase, homeConfig, siteConfig } from "@/config";
 import type { CoverImageSource } from "@/types/cover-image";
 import {
 	getCategoryList,
@@ -211,9 +211,7 @@ const primaryContact =
 	) ?? contactLinks[0];
 
 const umamiConfig = siteConfig.analytics?.umamiAnalytics;
-const statsBaseUrl = umamiConfig?.scriptUrl
-	? new URL(umamiConfig.scriptUrl).origin
-	: "";
+const statsBaseUrl = getUmamiApiBase();
 const statsShareId = umamiConfig?.shareId ?? "";
 
 /** 卡片外壳：4 张卡共用同一骨架，只有插画、详情与文案不同 */

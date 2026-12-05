@@ -1,7 +1,7 @@
 import type { CollectionEntry } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation-client";
-import { siteConfig } from "@/config";
+import { getUmamiApiBase, siteConfig } from "@/config";
 import { coverImageConfig } from "@/config/coverImageConfig";
 import type {
 	ArticleListPost,
@@ -120,9 +120,7 @@ export function getUmamiPageviews(): UmamiPageviewConfig {
 			!!umamiConfig?.pageviews?.enabled &&
 			!!umamiConfig.shareId &&
 			!!umamiConfig.scriptUrl,
-		apiBase: umamiConfig?.scriptUrl
-			? new URL(umamiConfig.scriptUrl).origin
-			: "",
+		apiBase: getUmamiApiBase(),
 		shareId: umamiConfig?.shareId || "",
 	};
 }

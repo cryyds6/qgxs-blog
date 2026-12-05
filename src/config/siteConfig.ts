@@ -182,6 +182,8 @@ export const siteConfig: SiteConfig = {
 			websiteId: "2170479d-b6c2-4b4b-adda-794f1c42a607",
 			shareId: "WZogKIY0xxKQYiKm",
 			scriptUrl: "https://cloud.umami.is/script.js",
+			// Umami Cloud 已迁移到区域路径，旧的 /api/share/* 会 404
+			apiBase: "https://cloud.umami.is/analytics/us",
 			// 是否追踪出站链接
 			trackOutboundLinks: true,
 			// 是否收集浏览器性能指标
@@ -249,3 +251,11 @@ export const siteConfig: SiteConfig = {
 	// 站点语言，在本配置文件顶部SITE_LANG定义
 	lang: SITE_LANG,
 };
+
+/** Umami 分享/统计 API 基址：优先 apiBase（区域化部署），缺省回退 scriptUrl 的 origin */
+export function getUmamiApiBase(): string {
+	const umamiConfig = siteConfig.analytics?.umamiAnalytics;
+	const explicit = umamiConfig?.apiBase?.trim();
+	if (explicit) return explicit.replace(/\/+$/, "");
+	return umamiConfig?.scriptUrl ? new URL(umamiConfig.scriptUrl).origin : "";
+}

@@ -1,6 +1,6 @@
 ---
 import Icon from "@components/common/Icon.astro";
-import { commentConfig, siteConfig } from "@/config";
+import { commentConfig, getUmamiApiBase, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation-client";
 import { getPostUrlBySlug } from "@/utils/url-utils";
@@ -21,9 +21,7 @@ const umamiPageviewsEnabled =
 	!!umamiConfig?.pageviews?.enabled &&
 	!!umamiConfig.shareId &&
 	!!umamiConfig.scriptUrl;
-const umamiApiBase = umamiConfig?.scriptUrl
-	? new URL(umamiConfig.scriptUrl).origin
-	: "";
+const umamiApiBase = getUmamiApiBase();
 const umamiPageviewPath = path || (id ? getPostUrlBySlug(id) : "");
 
 const visitorConfigMap: Record<

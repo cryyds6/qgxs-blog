@@ -1,7 +1,7 @@
 ---
 import PageTitle from "@/components/common/PageTitle.astro";
 import ArticleList from "@/components/pages/article-list/ArticleList.astro";
-import { siteConfig } from "@/config";
+import { getUmamiApiBase, siteConfig } from "@/config";
 import { coverImageConfig } from "@/config/coverImageConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation-client";
@@ -129,7 +129,7 @@ const umamiPageviews = {
 		!!umamiConfig?.pageviews?.enabled &&
 		!!umamiConfig.shareId &&
 		!!umamiConfig.scriptUrl,
-	apiBase: umamiConfig?.scriptUrl ? new URL(umamiConfig.scriptUrl).origin : "",
+	apiBase: getUmamiApiBase(),
 	shareId: umamiConfig?.shareId || "",
 };
 ---
