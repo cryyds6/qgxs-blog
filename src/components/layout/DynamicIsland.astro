@@ -657,6 +657,23 @@ const initialPageKind =
 
 	const islandRoot = document.getElementById("dynamic-island");
 	if (islandRoot) {
-		definePersistentIsland("dynamic-island", () => initDynamicIsland(islandRoot));
+		// 岛只在 ≥1024px 显示（dynamic-island.css 里默认 display:none，窄屏走 MobileDock）。
+		// 之前无条件挂载：窄屏上控制器照样跑常驻帧循环并每帧量布局，
+		// 移动端快滑实测最差帧 216ms → 不挂载后 17ms。断点来回切换时按需初始化 / 销毁。
+		definePersistentIsland("dynamic-island", () => {
+			const desktop = window.matchMedia("(min-width: 1024px)");
+			let cleanup: (() => void) | null = null;
+			const syncMount = (): void => {
+				if (desktop.matches && !cleanup) {
+					cleanup = initDynamicIsland(islandRoot);
+				} else if (!desktop.matches && cleanup) {
+					const stop = cleanup;
+					cleanup = null;
+					stop();
+				}
+			};
+			syncMount();
+			desktop.addEventListener("change", syncMount);
+		});
 	}
 </script>

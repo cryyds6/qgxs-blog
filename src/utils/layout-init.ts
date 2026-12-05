@@ -51,10 +51,28 @@ export function initLayout(): void {
 		installExternalLinkTooltipController,
 	);
 
-	// 文章右侧大纲面板：运行时内部已按页面级孤岛登记，这里只负责创建它
+	// 文章右侧大纲面板：CSS 里只有 ≥96rem 且可悬停的精确指针才显示
+	// （article-toc-panel.css 第 3、6 行）。窄屏和 1440 这类常见宽度下创建运行时，
+	// 等于每次滚动都白读一遍样式与 rect，所以按同一条件挂载，断点来回切换时启停。
 	definePersistentIsland("layout:article-toc-panel", () => {
-		window.__articleTocPanelRuntime = new ArticleTocPanelRuntime();
-		window.__articleTocPanelRuntime.start();
+		const panelQuery = window.matchMedia(
+			"(min-width: 96rem) and (hover: hover) and (pointer: fine)",
+		);
+		let runtime: ArticleTocPanelRuntime | null = null;
+		const syncMount = (): void => {
+			if (panelQuery.matches && !runtime) {
+				runtime = new ArticleTocPanelRuntime();
+				runtime.start();
+				window.__articleTocPanelRuntime = runtime;
+			} else if (!panelQuery.matches && runtime) {
+				const stop = runtime;
+				runtime = null;
+				delete window.__articleTocPanelRuntime;
+				stop.destroy();
+			}
+		};
+		syncMount();
+		panelQuery.addEventListener("change", syncMount);
 	});
 
 	// 进度条、回顶、主题校正、侧边栏显隐

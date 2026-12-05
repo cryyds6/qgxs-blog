@@ -175,8 +175,10 @@ export const siteConfig: SiteConfig = {
 	analytics: {
 		// Google Analytics ID
 		googleAnalyticsId: "G-80N9QRJNGM",
-		// Microsoft Clarity ID
-		microsoftClarityId: "xrdmbvthzc",
+		// Microsoft Clarity ID：留空即不加载会话回放/热力图脚本
+		// （Layout.astro 按本字段是否为真值决定预连接与注入，站内没有任何代码依赖它）
+		// 需要重新启用时填回："xrdmbvthzc"
+		microsoftClarityId: "",
 		// Umami 统计配置
 		umamiAnalytics: {
 			websiteId: "2170479d-b6c2-4b4b-adda-794f1c42a607",

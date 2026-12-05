@@ -142,6 +142,11 @@ const MENU_HOVER_SWITCH_MS = 100;
    给「从胶囊移到面板」留足余量，整体节奏也更从容 */
 const COLLAPSE_DELAY_MS = 450;
 const DRAG_THRESHOLD = 6;
+/**
+ * 只剩环境动画（小形象眨眼 / 音乐律动）时的帧间隔。
+ * tick 里 dt 上限就是 1/30s，取 33ms 正好不拖慢弹簧之外的动画，又能把主线程成本减半。
+ */
+const AMBIENT_FRAME_MS = 33;
 const STORAGE_KEY = "firefly-dynamic-island";
 
 interface StoredState {
@@ -307,6 +312,8 @@ export class DynamicIsland {
 
 	private raf = 0;
 	private last = 0;
+	/** 上一次真正推进环境动画的时刻，用于 AMBIENT_FRAME_MS 降频 */
+	private lastAmbientAt = 0;
 	private startedAt = 0;
 	/** 最近一次贴边完成的时刻（秒），圆角呼吸从这一帧起算，避免落位瞬间相位跳一下 */
 	private dockedAt = 0;
@@ -642,8 +649,15 @@ export class DynamicIsland {
 		);
 
 		if (typeof ResizeObserver !== "undefined") {
-			this.resizeObserver = new ResizeObserver(() => this.kick());
+			// 图层是 fixed inset:0，只有视口 / 缩放 / 滚动条槽变化才改尺寸。
+			// 原先 render() 每帧 getBoundingClientRect 同步一次，滚动时等于每帧强制布局；
+			// 交给 RO 后尺寸仍准确，帧里只剩纯计算。
+			this.resizeObserver = new ResizeObserver(() => {
+				this.syncLayerSize();
+				this.kick();
+			});
 			this.resizeObserver.observe(this.content);
+			this.resizeObserver.observe(this.root);
 		}
 	}
 
@@ -741,6 +755,8 @@ export class DynamicIsland {
 	};
 
 	private onResize = (): void => {
+		// 没有 ResizeObserver 时，视口尺寸只能在这里同步；有的话这里也只是一次廉价重读
+		this.syncLayerSize();
 		// 视口变化：展开宽高按新视口重算（尺寸只由视口决定，重新 kick 即可）
 		if (this.expandedState) {
 			const [w, h] = this.targetSize();
@@ -2147,12 +2163,10 @@ export class DynamicIsland {
 		}
 	}
 
-	private needsFrames(): boolean {
-		if (this.mode !== "anchored" || this.drips.length > 0) return true;
+	private springs(): Spring[] {
 		// 悬停展开 / 移出收起的倒计时必须继续推进：
 		// 展开态弹簧静止后若直接停帧，鼠标停在原处就永远等不到收起。
-		if (this.outSince !== null || this.hoverSince !== null) return true;
-		for (const spring of [
+		return [
 			this.sw,
 			this.sh,
 			this.fx,
@@ -2163,10 +2177,35 @@ export class DynamicIsland {
 			this.contentA,
 			this.compactA,
 			this.poke,
-		]) {
-			if (!spring.rest) return true;
+		];
+	}
+
+	/** 环境动画是否还需要帧：音乐面看是否在放歌，页面面看小形象是否可见 */
+	private ambientActive(): boolean {
+		if (this.expandedState) return false;
+		if (this.root.dataset.diFace === "music") {
+			return Boolean(musicApi()?.getState?.()?.isPlaying);
 		}
-		return !this.expandedState && !this.reduceMotion;
+		return true;
+	}
+
+	/** 只剩环境动画：弹簧全静止、无拖拽 / 悬停倒计时 / 液桥 */
+	private ambientOnly(): boolean {
+		if (this.mode !== "anchored" || this.drips.length > 0) return false;
+		if (this.outSince !== null || this.hoverSince !== null) return false;
+		return (
+			this.springs().every((spring) => spring.rest) && this.ambientActive()
+		);
+	}
+
+	private needsFrames(): boolean {
+		if (this.reduceMotion) return false;
+		if (this.mode !== "anchored" || this.drips.length > 0) return true;
+		if (this.outSince !== null || this.hoverSince !== null) return true;
+		if (this.springs().some((spring) => !spring.rest)) return true;
+		// 弹簧都停了仍不该立刻停帧的情况：小形象在眨眼、律动条在打点。
+		// 反过来，音乐面停歌 / 展开态静止时彻底停帧，靠 pointermove 等事件 kick 唤醒。
+		return this.ambientActive();
 	}
 
 	private tick = (now: number): void => {
@@ -2174,6 +2213,13 @@ export class DynamicIsland {
 		const dt = Math.min(1 / 30, Math.max(1 / 240, (now - this.last) / 1000));
 		this.last = now;
 
+		// 只剩环境动画（眨眼 / 律动）时降到 ~30fps：这一档看不出差，但主线程成本减半。
+		// 弹簧一动、有悬停倒计时或液桥，ambientOnly() 立刻变 false，恢复满帧。
+		if (now - this.lastAmbientAt < AMBIENT_FRAME_MS && this.ambientOnly()) {
+			this.raf = requestAnimationFrame(this.tick);
+			return;
+		}
+		this.lastAmbientAt = now;
 		if (this.mode === "drag") {
 			this.fx.to(this.pointer.x + this.dragOffsetPoint.x);
 			this.fy.to(this.pointer.y + this.dragOffsetPoint.y);
@@ -2348,7 +2394,8 @@ export class DynamicIsland {
 			const rate = target > this.barValues[i] ? 32 : 11;
 			this.barValues[i] +=
 				(target - this.barValues[i]) * Math.min(1, dt * rate);
-			this.bars[i]?.style.setProperty("--di-bar", this.barValues[i].toFixed(3));
+			const bar = this.bars[i];
+			if (bar) setVar(bar, "--di-bar", this.barValues[i].toFixed(3));
 		}
 	}
 
@@ -2356,10 +2403,10 @@ export class DynamicIsland {
 		// 只在页面面可见时驱动表情：音乐面或展开态下小形象是隐藏的
 		const face = this.root.dataset.diFace;
 		if (this.expandedState || face === "music") {
-			this.petFaceEl.style.opacity = "0";
+			setStyle(this.petFaceEl, "opacity", "0");
 			return;
 		}
-		this.petFaceEl.style.opacity = "1";
+		setStyle(this.petFaceEl, "opacity", "1");
 		const body = this.currentBody();
 		const look = {
 			x: this.pointer.x - (body.x + body.w / 2),
@@ -2377,14 +2424,14 @@ export class DynamicIsland {
 			glow: SVGEllipseElement,
 		): void => {
 			const x = eye.cx - eye.w / 2;
-			el.setAttribute("x", x.toFixed(2));
-			el.setAttribute("y", (eye.cy - eye.h / 2).toFixed(2));
-			el.setAttribute("width", Math.max(0.5, eye.w).toFixed(2));
-			el.setAttribute("height", Math.max(1, eye.h).toFixed(2));
-			glow.setAttribute("cx", eye.cx.toFixed(2));
-			glow.setAttribute("cy", eye.cy.toFixed(2));
-			glow.setAttribute("rx", (eye.w * 0.95 + 3).toFixed(2));
-			glow.setAttribute("ry", (eye.h * 0.75 + 3).toFixed(2));
+			setAttr(el, "x", x.toFixed(2));
+			setAttr(el, "y", (eye.cy - eye.h / 2).toFixed(2));
+			setAttr(el, "width", Math.max(0.5, eye.w).toFixed(2));
+			setAttr(el, "height", Math.max(1, eye.h).toFixed(2));
+			setAttr(glow, "cx", eye.cx.toFixed(2));
+			setAttr(glow, "cy", eye.cy.toFixed(2));
+			setAttr(glow, "rx", (eye.w * 0.95 + 3).toFixed(2));
+			setAttr(glow, "ry", (eye.h * 0.75 + 3).toFixed(2));
 		};
 		setEye(this.petEyeL, frame.left, this.petGlowL);
 		setEye(this.petEyeR, frame.right, this.petGlowR);
@@ -2394,22 +2441,22 @@ export class DynamicIsland {
 		const isSquint = mood === "squint";
 		const isStar = mood === "star";
 		// 特殊形状出现程度
-		this.petEyeL.style.opacity =
-			isLove || isSquint ? String(1 - frame.morph) : "1";
-		this.petEyeR.style.opacity =
-			isLove || isSquint ? String(1 - frame.morph) : "1";
-		this.petHeart.style.opacity = isLove ? frame.morph.toFixed(2) : "0";
+		const eyeOpacity = isLove || isSquint ? String(1 - frame.morph) : "1";
+		setStyle(this.petEyeL, "opacity", eyeOpacity);
+		setStyle(this.petEyeR, "opacity", eyeOpacity);
+		setStyle(this.petHeart, "opacity", isLove ? frame.morph.toFixed(2) : "0");
 		if (isLove) {
 			const s =
 				15 *
 				(1 + 0.08 * Math.sin(performance.now() / 140)) *
 				(0.6 + 0.4 * frame.morph);
-			this.petHeart.setAttribute("d", heartPath(0, 1, s));
+			setAttr(this.petHeart, "d", heartPath(0, 1, s));
 		}
 		this.petSparkles.forEach((spark, index) => {
-			spark.style.opacity = isStar ? "0.9" : "0";
+			setStyle(spark, "opacity", isStar ? "0.9" : "0");
 			if (isStar)
-				spark.setAttribute(
+				setAttr(
+					spark,
 					"d",
 					sparklePath(
 						index === 0 ? 1.4 : -2.2,
@@ -2418,8 +2465,9 @@ export class DynamicIsland {
 					),
 				);
 		});
-		this.petBlushL.style.opacity = frame.blush.toFixed(2);
-		this.petBlushR.style.opacity = frame.blush.toFixed(2);
+		const blush = frame.blush.toFixed(2);
+		setStyle(this.petBlushL, "opacity", blush);
+		setStyle(this.petBlushR, "opacity", blush);
 
 		// 嘴：happy/wink/love/shy 微笑；laugh 张口；surprise/star 圆点；pout 横；squint 小笑
 		const mx = frame.mouthX;
@@ -2436,11 +2484,10 @@ export class DynamicIsland {
 		} else {
 			mouth = `M ${mx - 3} ${my} Q ${mx} ${my + 3.5} ${mx + 3} ${my}`;
 		}
-		this.petMouth.setAttribute("d", mouth);
+		setAttr(this.petMouth, "d", mouth);
 	}
 
 	private render(): void {
-		this.syncLayerSize();
 		const w = Math.max(40, this.sw.x);
 		const h = Math.max(24, this.sh.x);
 		const center: Point = { x: this.fx.x, y: this.fy.x };
@@ -2693,18 +2740,18 @@ export class DynamicIsland {
 		}
 
 		// 与原项目一致：描边描整条融合路径（含液桥内凹曲线），曲线自带圆滑边框
-		this.glass.style.clipPath = `path("${path}")`;
-		this.shadowPath.setAttribute("d", path);
-		this.tintPath.setAttribute("d", path);
-		this.flowPath.setAttribute("d", path);
-		this.outlinePath.setAttribute("d", path);
-		this.rimPath.setAttribute("d", path);
+		setStyle(this.glass, "clipPath", `path("${path}")`);
+		setAttr(this.shadowPath, "d", path);
+		setAttr(this.tintPath, "d", path);
+		setAttr(this.flowPath, "d", path);
+		setAttr(this.outlinePath, "d", path);
+		setAttr(this.rimPath, "d", path);
 		// 内高光渐变沿本体纵向（userSpaceOnUse），随本体移动
-		this.rimGrad.setAttribute("gradientUnits", "userSpaceOnUse");
-		this.rimGrad.setAttribute("x1", "0");
-		this.rimGrad.setAttribute("y1", `${body.y}`);
-		this.rimGrad.setAttribute("x2", "0");
-		this.rimGrad.setAttribute("y2", `${body.y + body.h}`);
+		setAttr(this.rimGrad, "gradientUnits", "userSpaceOnUse");
+		setAttr(this.rimGrad, "x1", "0");
+		setAttr(this.rimGrad, "y1", `${body.y}`);
+		setAttr(this.rimGrad, "x2", "0");
+		setAttr(this.rimGrad, "y2", `${body.y + body.h}`);
 
 		const flowPhase = Math.sin(time * 0.55) * 0.5 + 0.5;
 		const flowPoint = isHorizontal(this.edge)
@@ -2719,53 +2766,75 @@ export class DynamicIsland {
 		this.flowGrad.setAttribute("cx", `${flowPoint.x}`);
 		this.flowGrad.setAttribute("cy", `${flowPoint.y}`);
 
-		this.vector.setAttribute(
+		setAttr(
+			this.vector,
 			"viewBox",
 			`0 0 ${this.viewportWidth()} ${this.viewportHeight()}`,
 		);
 		const contentA = easeOut(clamp(this.contentA.x, 0, 1));
 		const compactA = easeOut(clamp(this.compactA.x, 0, 1));
-		this.content.style.left = `${body.x}px`;
-		this.content.style.top = `${body.y}px`;
-		this.content.style.width = `${bodyW}px`;
-		this.content.style.height = `${bodyH}px`;
+		setStyle(this.content, "left", `${body.x}px`);
+		setStyle(this.content, "top", `${body.y}px`);
+		setStyle(this.content, "width", `${bodyW}px`);
+		setStyle(this.content, "height", `${bodyH}px`);
 		if (this.expandedState) {
 			// wisland _content_rect：展开内容固定为目标尺寸、贴吸附边，只被玻璃形状裁剪，
 			// 不随弹簧尺寸伸缩——否则淡入阶段内容会被过冲 / 回摆反复拉伸挤压（「干硬」的来源）
 			const [tw, th] = this.targetSize();
-			this.expanded.style.left = `${((bodyW - tw) / 2).toFixed(2)}px`;
-			this.expanded.style.top = `${(this.edge === "bottom" && this.mode === "anchored" ? bodyH - th : 0).toFixed(2)}px`;
-			this.expanded.style.width = `${tw}px`;
-			this.expanded.style.height = `${th}px`;
+			setStyle(this.expanded, "left", `${((bodyW - tw) / 2).toFixed(2)}px`);
+			setStyle(
+				this.expanded,
+				"top",
+				`${(this.edge === "bottom" && this.mode === "anchored" ? bodyH - th : 0).toFixed(2)}px`,
+			);
+			setStyle(this.expanded, "width", `${tw}px`);
+			setStyle(this.expanded, "height", `${th}px`);
 		}
-		this.compact.style.opacity = compactA.toFixed(3);
-		this.expanded.style.opacity = contentA.toFixed(3);
-		this.compact.style.pointerEvents = compactA > 0.5 ? "auto" : "none";
-		this.expanded.style.pointerEvents = contentA > 0.5 ? "auto" : "none";
-		this.root.dataset.diNavBottom = this.edge === "bottom" ? "true" : "false";
-		this.root.dataset.edge = this.edge;
+		setStyle(this.compact, "opacity", compactA.toFixed(3));
+		setStyle(this.expanded, "opacity", contentA.toFixed(3));
+		setStyle(this.compact, "pointerEvents", compactA > 0.5 ? "auto" : "none");
+		setStyle(this.expanded, "pointerEvents", contentA > 0.5 ? "auto" : "none");
+		setDataset(
+			this.root,
+			"diNavBottom",
+			this.edge === "bottom" ? "true" : "false",
+		);
+		setDataset(this.root, "edge", this.edge);
 
 		// 胶囊跟随目录菜单的悬停项；未悬停时隐藏
 		const menuItem =
 			this.menuHoverIndex >= 0 ? this.menuItems[this.menuHoverIndex] : null;
 		if (menuItem) {
-			this.pill.style.opacity = "1";
-			this.pill.style.width = `${String(menuItem.offsetWidth)}px`;
+			setStyle(this.pill, "opacity", "1");
+			setStyle(this.pill, "width", `${String(menuItem.offsetWidth)}px`);
 			// 水平贴边时胶囊横向滑动；侧边竖排时改为纵向滑动。
 			// offsetLeft/Top 以 .di-nav__menu 为基准，胶囊的包含块是 .di-nav，
 			// 补上菜单自身的偏移（导航条内边距），否则高亮会整体偏移一格
 			if (isHorizontal(this.edge)) {
 				const menuOffset = this.menu?.offsetLeft ?? 0;
-				this.pill.style.transform = `translateX(${String(menuItem.offsetLeft + menuOffset - 4)}px)`;
+				setStyle(
+					this.pill,
+					"transform",
+					`translateX(${String(menuItem.offsetLeft + menuOffset - 4)}px)`,
+				);
 			} else {
 				const menuOffset = this.menu?.offsetTop ?? 0;
-				this.pill.style.transform = `translateY(${String(menuItem.offsetTop + menuOffset - 2)}px)`;
+				setStyle(
+					this.pill,
+					"transform",
+					`translateY(${String(menuItem.offsetTop + menuOffset - 2)}px)`,
+				);
 			}
 		} else {
-			this.pill.style.opacity = "0";
+			setStyle(this.pill, "opacity", "0");
 		}
-		// 选中项的图标层跟随布局变化重新就位（窗口宽度 / 菜单项位置变了不至于错位）
-		if (this.menuSelectedIndex >= 0) {
+		// 选中项的图标层跟随布局变化重新就位（窗口宽度 / 菜单项位置变了不至于错位）。
+		// 只在菜单真的摊开时量：placeMenuIconBox 要读两个 rect + 一份计算样式，
+		// 收起态每帧量等于每帧强制布局
+		if (
+			this.menuSelectedIndex >= 0 &&
+			this.root.hasAttribute("data-di-menu-open")
+		) {
 			this.placeMenuIconBox(this.menuItems[this.menuSelectedIndex]);
 		}
 	}
@@ -3221,6 +3290,50 @@ function must<T extends Element>(root: HTMLElement, selector: string): T {
 	const node = root.querySelector<T>(selector);
 	if (!node) throw new Error(`DynamicIsland: missing ${selector}`);
 	return node;
+}
+
+/**
+ * 帧循环里每帧都会重写十几个属性；静止时这些值其实一模一样，
+ * 但赋值本身就会标脏样式并产生 mutation 记录（统计脚本逐条观察 DOM 变更时会被放大）。
+ * 值没变就跳过。
+ */
+function setAttr(el: Element, name: string, value: string): void {
+	if (el.getAttribute(name) === value) return;
+	el.setAttribute(name, value);
+}
+
+type InlineStyleProp =
+	| "left"
+	| "top"
+	| "width"
+	| "height"
+	| "opacity"
+	| "transform"
+	| "pointerEvents"
+	| "clipPath";
+
+/** 岛上的写入目标既有 HTML 也有 SVG，两者都带行内 style */
+type StyleTarget = HTMLElement | SVGElement;
+
+function setStyle(el: StyleTarget, prop: InlineStyleProp, value: string): void {
+	const style = el.style as CSSStyleDeclaration &
+		Record<InlineStyleProp, string>;
+	if (style[prop] === value) return;
+	style[prop] = value;
+}
+
+function setVar(el: StyleTarget, name: string, value: string): void {
+	if (el.style.getPropertyValue(name) === value) return;
+	el.style.setProperty(name, value);
+}
+
+function setDataset(
+	el: HTMLElement,
+	key: "diNavBottom" | "edge" | "diFace",
+	value: string,
+): void {
+	if (el.dataset[key] === value) return;
+	el.dataset[key] = value;
 }
 
 function centerOnAxis(point: Point, edge: Edge): number {

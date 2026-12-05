@@ -42,5 +42,10 @@ export const footerConfig: FooterConfig = {
 			name: "Firefly",
 			href: "https://github.com/CuteLeaf/Firefly",
 		},
+		{
+			label: "本项目",
+			name: "qgxs-blog",
+			href: "https://github.com/cryyds6/qgxs-blog",
+		},
 	],
 };
