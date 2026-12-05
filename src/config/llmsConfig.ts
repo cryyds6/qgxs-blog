@@ -23,7 +23,8 @@ export const llmsConfig: LlmsConfig = {
 	/** 站点作者和内容领域，帮助 AI 判断知识来源与专业范围。 */
 	author: {
 		heading: "作者",
-		description: "Odd.G（Odd Gentleman，奇怪先生），专注于记录思考、技术与生活碎片的个人博客作者。",
+		description:
+			"Odd.G（Odd Gentleman，奇怪先生），专注于记录思考、技术与生活碎片的个人博客作者。",
 	},
 	/**
 	 * 提供给机器读取的稳定入口。

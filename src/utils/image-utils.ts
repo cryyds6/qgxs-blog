@@ -43,7 +43,9 @@ function getOrderedCandidates(hash: number): string[] {
 		return remote.map((api) => appendSeedParam(api, hash));
 	}
 	const start = hash % local.length;
-	const orderedLocal = local.map((_, index) => local[(start + index) % local.length]);
+	const orderedLocal = local.map(
+		(_, index) => local[(start + index) % local.length],
+	);
 	return [...orderedLocal, ...remote.map((api) => appendSeedParam(api, hash))];
 }
 
