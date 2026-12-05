@@ -1,60 +1,114 @@
+import { setMaxListeners } from "node:events";
+import fs from "node:fs";
+import path from "node:path";
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
-import tailwindcss from "@tailwindcss/vite";
-import { setMaxListeners } from "node:events";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import swup from "@swup/astro";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
+import matter from "gray-matter";
+import katex from "katex";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeComponents from "rehype-components"; /* Render the custom directive content */
 import rehypeKatex from "rehype-katex";
-import katex from "katex";
 import "katex/dist/contrib/mhchem.mjs"; // 加载 mhchem 扩展
+import { unified } from "@astrojs/markdown-remark";
+import mdx from "@astrojs/mdx";
+import { pluginCollapsible } from "expressive-code-collapsible"; /* Collapsible */
+import { pluginLanguageBadge } from "expressive-code-language-badge"; /* Language Badge */
+import rehypeCallouts from "rehype-callouts";
+import rehypeCodeGroup from "rehype-code-group"; /* Tab 代码块 */
 import rehypeSlug from "rehype-slug";
 import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkMath from "remark-math";
-import rehypeCallouts from "rehype-callouts";
 import remarkSectionize from "remark-sectionize";
-import { expressiveCodeConfig, siteConfig } from "./src/config";
-import { i18n } from "./src/i18n/translation";
+import {
+	expressiveCodeConfig,
+	mermaidConfig,
+	plantumlConfig,
+	siteConfig,
+} from "./src/config";
 import I18nKey from "./src/i18n/i18nKey";
-import { pluginLanguageBadge } from "expressive-code-language-badge"; /* Language Badge */
-import { pluginCollapsible } from "expressive-code-collapsible"; /* Collapsible */
+import { i18n } from "./src/i18n/translation";
+import { pluginLazyCollapsibleCode } from "./src/plugins/expressive-code-lazy-collapsible.mjs";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
+import { rehypeDiagramPanZoom } from "./src/plugins/rehype-diagram-panzoom.mjs";
+import rehypeEmailProtection from "./src/plugins/rehype-email-protection.mjs";
+import rehypeExternalLinks from "./src/plugins/rehype-external-links.mjs";
+import rehypeFigure from "./src/plugins/rehype-figure.mjs";
 import { rehypeMermaid } from "./src/plugins/rehype-mermaid.mjs";
 import { rehypePlantuml } from "./src/plugins/rehype-plantuml.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
+import { remarkImageGrid } from "./src/plugins/remark-image-grid.js";
+import { remarkMdxDirectiveComponents } from "./src/plugins/remark-mdx-directive-components.js";
 import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
 import { remarkPlantuml } from "./src/plugins/remark-plantuml.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
-import mdx from "@astrojs/mdx";
-import rehypeEmailProtection from "./src/plugins/rehype-email-protection.mjs";
-import rehypeExternalLinks from "./src/plugins/rehype-external-links.mjs";
-import rehypeFigure from "./src/plugins/rehype-figure.mjs";
-import { remarkImageGrid } from "./src/plugins/remark-image-grid.js";
-import { unified } from "@astrojs/markdown-remark";
-import { plantumlConfig } from "./src/config";
+import { remarkWikiLink } from "./src/plugins/remark-wiki-link.js";
 
 if (process.env.NODE_ENV === "development") {
 	setMaxListeners(20);
 }
 
+// 生成客户端 i18n 的当前语言入口：浏览器 chunk 只含站点语言，避免五种语言整包下载
+const LANG_EXPORTS = {
+	zh_cn: "zh_CN",
+	zh_tw: "zh_TW",
+	en: "en",
+	ja: "ja",
+	ru: "ru",
+};
+const activeLangCode =
+	LANG_EXPORTS[String(siteConfig.lang).toLowerCase()] || "en";
+const activeLangFile = path.resolve("./src/i18n/languages/active.generated.ts");
+const activeLangSource = `// 由 astro.config.mjs 启动时自动生成，请勿手动修改
+import { ${activeLangCode} as active } from "./${activeLangCode}";
+
+export { active };
+`;
+if (
+	!fs.existsSync(activeLangFile) ||
+	fs.readFileSync(activeLangFile, "utf8") !== activeLangSource
+) {
+	fs.mkdirSync(path.dirname(activeLangFile), { recursive: true });
+	fs.writeFileSync(activeLangFile, activeLangSource);
+}
+
+// 读取文章 frontmatter 的 published/updated 字段，用于 sitemap lastmod
+const postsDir = path.resolve("./src/content/posts");
+const postLastmodCache = new Map();
+function getPostLastmod(postId) {
+	if (postLastmodCache.has(postId)) return postLastmodCache.get(postId);
+	const filePath = path.join(postsDir, `${postId}.md`);
+	let lastmod = null;
+	if (fs.existsSync(filePath)) {
+		try {
+			const { data } = matter.read(filePath);
+			lastmod = data.updated || data.published || null;
+		} catch {
+			// frontmatter 解析失败时返回 null
+		}
+	}
+	postLastmodCache.set(postId, lastmod);
+	return lastmod;
+}
+
 // https://astro.build/config
 export default defineConfig({
 	site: siteConfig.site_url,
-	
+
 	base: "/",
 	trailingSlash: "always",
-	compressHTML: true,
 
 	// 图像优化配置
 	image: {
-		// 全局响应式布局
-		layout: "constrained",
+		// 正文图片只输出单图，不生成响应式多档；组件需要时自行传 widths
+		layout: "none",
 	},
 
 	integrations: [
@@ -68,7 +122,8 @@ export default defineConfig({
 			],
 			smoothScrolling: false,
 			cache: true,
-			preload: true,
+			preload: { hover: true, visible: false },
+			loadOnIdle: false,
 			accessibility: true,
 			updateHead: true,
 			updateBodyClass: false,
@@ -109,6 +164,11 @@ export default defineConfig({
 								expandedAnnouncement: i18n(I18nKey.codeCollapsibleExpanded),
 								collapsedAnnouncement: i18n(I18nKey.codeCollapsibleCollapsed),
 							}),
+							pluginLazyCollapsibleCode({
+								lineThreshold: 200,
+								previewLines:
+									expressiveCodeConfig.pluginCollapsible.previewLines || 8,
+							}),
 						]
 					: []),
 			],
@@ -147,11 +207,23 @@ export default defineConfig({
 		}),
 		svelte(),
 		sitemap({
+			customPages: [
+				new URL("/llms.txt", siteConfig.site_url).toString(),
+				new URL("/wiki/index.json", siteConfig.site_url).toString(),
+			],
 			filter: (page) => {
 				// 根据页面开关配置过滤sitemap
 				const url = new URL(page);
 				const pathname = url.pathname;
 
+				// 搜索页不应被搜索引擎索引（Google 明确建议屏蔽搜索结果页）
+				if (pathname === "/search/") {
+					return false;
+				}
+				// 文档列表页及其分页（/list/、/list/2/ …）
+				if (pathname.startsWith("/list/") && !siteConfig.pages.postList) {
+					return false;
+				}
 				if (pathname === "/friends/" && !siteConfig.pages.friends) {
 					return false;
 				}
@@ -161,14 +233,51 @@ export default defineConfig({
 				if (pathname === "/guestbook/" && !siteConfig.pages.guestbook) {
 					return false;
 				}
-				if (pathname === "/bangumi/" && !siteConfig.pages.bangumi) {
+				if (pathname === "/gallery/" && !siteConfig.pages.gallery) {
 					return false;
 				}
-				if (pathname === "/gallery/" && !siteConfig.pages.gallery) {
+				if (pathname === "/archive/" && !siteConfig.pages.archive) {
+					return false;
+				}
+				if (pathname === "/about/" && !siteConfig.pages.about) {
+					return false;
+				}
+				if (pathname === "/categories/" && !siteConfig.pages.categories) {
+					return false;
+				}
+				if (pathname === "/collections/" && !siteConfig.pages.collections) {
 					return false;
 				}
 
 				return true;
+			},
+			serialize: (item) => {
+				const pathname = new URL(item.url).pathname;
+
+				if (pathname === "/") {
+					// 首页：最高优先级，每周更新
+					item.priority = 1.0;
+					item.changefreq = "weekly";
+				} else if (pathname.startsWith("/posts/")) {
+					// 文章页：高优先级，基于 frontmatter 的 updated/published 设置 lastmod
+					const postId = pathname.replace(/^\/posts\//, "").replace(/\/$/, "");
+					const lastmod = getPostLastmod(postId);
+					if (lastmod) {
+						item.lastmod = new Date(lastmod).toISOString();
+					}
+					item.priority = 0.8;
+					item.changefreq = "monthly";
+				} else if (["/archive/", "/categories/", "/tags/"].includes(pathname)) {
+					// 归档/分类/标签列表页：中优先级，有新文章时会更新
+					item.priority = 0.6;
+					item.changefreq = "weekly";
+				} else {
+					// 其他功能页（about/friends/gallery 等）：低优先级
+					item.priority = 0.5;
+					item.changefreq = "monthly";
+				}
+
+				return item;
 			},
 		}),
 		mdx(),
@@ -178,10 +287,12 @@ export default defineConfig({
 			remarkPlugins: [
 				remarkMath,
 				remarkReadingTime,
+				remarkWikiLink,
 				remarkImageGrid,
 				remarkExcerpt,
 				remarkDirective,
 				remarkSectionize,
+				remarkMdxDirectiveComponents,
 				parseDirectiveNode,
 				remarkMermaid,
 				[remarkPlantuml, plantumlConfig],
@@ -190,8 +301,10 @@ export default defineConfig({
 				[rehypeKatex, { katex }],
 				[rehypeCallouts, { theme: siteConfig.rehypeCallouts.theme }],
 				rehypeSlug,
-				rehypeMermaid,
+				rehypeCodeGroup,
+				[rehypeMermaid, mermaidConfig],
 				rehypePlantuml,
+				rehypeDiagramPanZoom,
 				rehypeFigure,
 				[rehypeExternalLinks, { siteUrl: siteConfig.site_url }],
 				[rehypeEmailProtection, { method: "base64" }], // 邮箱保护插件，支持 'base64' 或 'rot13'
@@ -227,26 +340,17 @@ export default defineConfig({
 					},
 				],
 			],
+			remarkRehype: {
+				footnoteLabel: i18n(I18nKey.footnotes),
+				footnoteLabelTagName: "h2",
+			},
 		}),
 	},
 	vite: {
 		plugins: [tailwindcss()],
 		server: {
-			allowedHosts: [".monkeycode-ai.online"],
 			watch: {
 				ignored: ["**/package/**", "**/Firefly-docs/**"],
-			},
-			proxy: {
-				// 仅代理 Worker 处理的动态路由；其余 /api/*（如预渲染的
-				// allPostMeta.json / holidays.json）交由 Astro dev 直接响应
-				"/api/github-contributions": {
-					target: "http://localhost:8787",
-					changeOrigin: true,
-				},
-				"/api/poster-image": {
-					target: "http://localhost:8787",
-					changeOrigin: true,
-				},
 			},
 		},
 		resolve: {
@@ -267,21 +371,23 @@ export default defineConfig({
 				drop: ["console", "debugger"],
 			},
 			rollupOptions: {
-				// @astrojs/mdx@6.0.3 在 dist/satteri/ 中静态引用了 satteri 与
-				// @astrojs/markdown-satteri（均为其 devDependencies，未随包发布）。
-				// 仅在使用 Sätteri 处理器时才会动态加载，本项目使用默认 unified 处理器，
-				// 故将其标记为 external 以避免 Rollup 预解析失败。
-				external: ["satteri", "@astrojs/markdown-satteri"],
 				output: {
 					manualChunks(id) {
 						if (id.includes("node_modules")) {
 							if (id.includes("katex")) return "vendor-katex";
 							if (id.includes("mermaid")) return "vendor-mermaid";
-							if (id.includes("pixi") || id.includes("live2d")) return "vendor-live2d";
+							if (id.includes("pixi") || id.includes("live2d"))
+								return "vendor-live2d";
 							if (id.includes("gsap")) return "vendor-gsap";
 						}
-						if (id.includes("Guestbook")) return "vendor-guestbook";
-						if (id.includes("CalendarGrid")) return "vendor-calendar";
+						// swup-lifecycle 没有任何运行时依赖，却被 40+ 个页面孤岛脚本引用。
+						// 显式切成小块，避免它被别的分组顺手卷走。
+						if (id.includes("/src/utils/swup-lifecycle"))
+							return "shared-lifecycle";
+						// 不要再给 Guestbook 单独分组：分组会把它的依赖（navigation-utils、
+						// url-utils、i18n、Svelte 运行时）一起卷进来，而首页脚本也引这些模块，
+						// 结果每个页面都要先下载整份留言页代码（约 350KB）。
+						// 留言页的代码交给 Rollup 自然切分即可。
 					},
 				},
 				onwarn(warning, warn) {
@@ -302,7 +408,10 @@ export default defineConfig({
 					warn(warning);
 				},
 			},
-			// CSS 优化
+			// CSS 按页拆包：每页只拉取自己需要的样式，首访渲染阻塞 CSS 从全站合并的
+			// ~102KB gz 降到按页体积（已超出 B3 方案 R2 的 100KB 回退线）。
+			// Swup 导航的串行 CSS 等待由 swup-css-prefetch.ts 在 hover 预载阶段消除
+			// （/_astro/* 为 immutable 缓存，预取必命中）。
 			cssCodeSplit: true,
 			cssMinify: "esbuild",
 			assetsInlineLimit: 4096,

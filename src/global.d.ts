@@ -1,5 +1,5 @@
-import type { ArticleOutlineRailRuntime } from "@/utils/article-outline-controller";
-import type { TOCManager } from "@/utils/toc-utils";
+import type { SwupInstance, SwupRuntimeState } from "@/types/swup";
+import type { ArticleTocPanelRuntime } from "@/utils/article-toc-panel-controller";
 
 declare global {
 	interface Document {
@@ -13,13 +13,15 @@ declare global {
 	}
 
 	interface Window {
-		// biome-ignore lint/suspicious/noExplicitAny: External library
-		swup: any;
-		live2dModelInitialized?: boolean;
-		// biome-ignore lint/suspicious/noExplicitAny: External library (PIXI live2d)
-		_live2dApp?: any;
-		// biome-ignore lint/suspicious/noExplicitAny: External library (PIXI live2d)
-		_live2dModel?: any;
+		/**
+		 * `@swup/astro` 的 `globalInstance: true` 挂上来的实例。
+		 * swup 初始化脚本与组件脚本都是 module，执行先后不定，因此这里是可选的 ——
+		 * 读它请统一走 `@/utils/swup-lifecycle` 的 `getSwup()` / `onSwupReady()`，
+		 * 不要自己写「查实例、查不到再等 swup:enable」的时序判断。
+		 */
+		swup?: SwupInstance;
+		/** swup-lifecycle 的运行时状态，只应由该模块读写 */
+		__fireflySwupRuntime?: SwupRuntimeState;
 		spineModelInitialized?: boolean;
 		__spineAbortController?: AbortController | null;
 		__spineIdleIntervalId?: ReturnType<typeof setInterval> | null;
@@ -29,12 +31,12 @@ declare global {
 			options?: Record<string, unknown>,
 		) => void;
 		floatingTOCListenersInitialized?: boolean;
-		__articleOutlineRailRuntime?: ArticleOutlineRailRuntime;
-		__floatingDockTOC?: TOCManager | null;
+		/** 由 PrivacyModal 挂上，供 Footer 的 inline onclick 调用 */
+		openPrivacyModal?: () => void;
+		__articleTocPanelRuntime?: ArticleTocPanelRuntime;
 		__searchLoadersReady?: boolean;
 		__searchModalMounted?: boolean;
-		_showLive2DWidget?: () => void;
-		_closeLive2DWidget?: () => void;
+		__friendImagePreviewReady?: boolean;
 		// biome-ignore lint/suspicious/noExplicitAny: External library
 		spinePlayerInstance?: any;
 		pagefind: {
@@ -46,6 +48,8 @@ declare global {
 		};
 		__fireflyMusic?: {
 			init: () => Promise<void>;
+			/** 当前音频峰值（0..1），供灵动岛波形形变使用；不支持时返回 0。 */
+			getPeak: () => number;
 			getState: () => {
 				playlist: Array<{
 					name: string;
@@ -76,13 +80,6 @@ declare global {
 				currentLrcIndex: number;
 				initialized: boolean;
 				error: string | null;
-				config: {
-					i18n?: {
-						loadingLyrics?: string;
-						noLyrics?: string;
-						failedLyrics?: string;
-					};
-				} & Record<string, unknown>;
 			};
 			togglePlay: () => void;
 			playNext: () => void;

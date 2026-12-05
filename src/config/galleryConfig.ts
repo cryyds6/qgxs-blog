@@ -14,6 +14,15 @@ export const galleryConfig: GalleryConfig = {
 		// tags: 相册标签，用于分类和过滤
 		// 每添加一个数组项就相当于添加了一个相册，记得在 public/gallery/ 目录下创建对应的子目录并放入图片
 		{
+			id: "大肥鱼k2",
+			name: "大肥鱼k2",
+			description:
+				"本相册收录大肥鱼（deepsekk 鲸鱼娘）相关图片，二次元幻想设定，呈现深海氛围、角色造型与情绪表达。图片由 Krea2 生成，用于记录创作过程与视觉参考。",
+			location: "gpt2.5",
+			date: "2026-10-24",
+			tags: ["大肥鱼", "krea2"],
+		},
+		{
 			id: "gpt-img2-2026",
 			name: "GPT生图",
 			description: "GPT生成的图片",
@@ -42,12 +51,4 @@ export const galleryConfig: GalleryConfig = {
 	// 瀑布流最小列宽(px)，浏览器根据容器宽度自动计算列数，默认 240
 	// 值越小列数越多，值越大列数越少
 	columnWidth: 240,
-
-	// 网络相册配置
-	networkAlbum: {
-		// 单次获取图片数量限制，默认 10
-		maxQuantity: 10,
-		// 默认获取数量，默认 6
-		defaultQuantity: 6,
-	},
 };

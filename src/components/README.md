@@ -8,7 +8,6 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 
 负责整体页面框架和布局结构的组件。
 
-- `CategoryBar.astro` - 分类栏组件
 - `ConfigCarrier.astro` - 配置载体组件
 - `DropdownMenu.astro` - 下拉菜单组件
 - `Footer.astro` - 页脚组件
@@ -29,7 +28,7 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 - `FloatingDock.astro` - 极简悬浮坞（替代原 FloatingControls）
 
 **交互组件**
-- `ArchivePanel.svelte` - 归档面板组件
+- `ArchivePanel.astro` - 归档面板组件
 - `DisplaySettings.svelte` - 显示设置组件
 - `DisplaySettingsIntegrated.svelte` - 集成显示设置组件
 - `LayoutSwitchButton.svelte` - 布局切换按钮
@@ -68,7 +67,6 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 - `Calendar.astro` - 日历组件
 - `Categories.astro` - 分类组件
 - `Live2DWidget.astro` - Live2D 看板娘组件
-- `Music.astro` - 音乐播放器小部件
 - `Profile.astro` - 个人信息/社交链接小部件
 - `SidebarTOC.astro` - 侧边栏目录组件
 - `SpineModel.astro` - Spine 看板娘组件
@@ -126,7 +124,6 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 其他辅助和工具类组件。
 
 - `License.astro` - 许可证信息显示
-- `SharePoster.svelte` - 分享海报生成
 
 ---
 

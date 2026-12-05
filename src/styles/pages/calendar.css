@@ -105,7 +105,12 @@
 	border-bottom: 1px solid var(--calendar-muted-border);
 }
 
-.cells-grid {
+.calendar-table {
+	display: flex;
+	flex-direction: column;
+}
+
+.cells-row {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
 }
@@ -130,7 +135,7 @@
 	border-right: none;
 }
 
-.day-cell:nth-last-child(-n + 7) {
+.cells-row:last-child .day-cell {
 	border-bottom: none;
 }
 
@@ -322,6 +327,18 @@
 	align-self: center;
 	flex-shrink: 0;
 	align-items: center;
+}
+
+/* ============ 键盘焦点可见样式（2px 描边，跟随页面黑白语言） ============ */
+
+.nav-btn:focus-visible,
+.back-today-btn:focus-visible,
+.day-cell:focus-visible,
+.nearest-card:focus-visible,
+.event-card.is-clickable:focus-visible {
+	outline: 2px solid var(--calendar-border);
+	outline-offset: -2px;
+	z-index: 1;
 }
 
 /* ============ 响应式 ============ */

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 /* === 布局层 === */
 @import './transition.css';
@@ -7,36 +8,25 @@
 @import './layout/navbar-new.css';
 @import './layout/nav-menu-panel.css';
 @import './layout/dropdown-menu.css';
-@import './layout/category-bar.css';
+@import './layout/navbar-profile-card.css';
 
 /* === 组件层 === */
+/* 页面专属样式不在这里引入（guestbook-chat / about-* / pages/*.css / widgets/archive-stats.css），
+   由对应页面自行 import，Astro 会按页拆包，避免全体页面共享一个过大的渲染阻塞 CSS。 */
 @import './components/page-loader.css';
-@import './components/bubble-menu.css';
-@import './components/category-bubble-menu.css';
-@import './components/page-title.css';
+@import './components/footer.css';
+@import './components/image-pixel-reveal.css';
 @import './components/floating-dock.css';
 @import './components/mobile-dock.css';
-@import './components/widget-layout.css';
-@import './components/cover-image.css';
-@import './components/button-tag.css';
-@import './components/typewriter.css';
 @import './components/music-player.css';
-@import './components/floating-lyrics.css';
 @import './components/privacy-modal.css';
 @import './components/live2d-widget.css';
-@import './components/guestbook-chat.css';
-@import './components/friend-card.css';
-@import './components/article-outline-rail.css';
+@import './components/model-message.css';
+@import './components/wiki-link-card.css';
+@import './components/external-link-tooltip.css';
 
 /* === 侧边栏组件层 === */
-@import './widgets/calendar.css';
-@import './widgets/sidebar-toc.css';
-@import './widgets/archive-stats.css';
-@import './widgets/terrarium-model.css';
 @import './widgets/announcement.css';
-
-/* === 页面层 === */
-@import './pages/categories.css';
 
 
 @plugin '@tailwindcss/typography';
@@ -49,6 +39,29 @@
   --font-sans:
     'Roboto', 'sans-serif', ui-sans-serif, system-ui, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* 列表卡片的表面层级与描边：与首页导览四卡同一套算法（home-data-layer.css 的
+   --guide-card-surface / --guide-card-border），拿前景色往底色或透明里混 ——
+   浅色下变深、深色下变亮，两个主题都得到与底色的分离感。
+   深色下 5% / 11% 实测正是 #181818 与 #222222。
+   只声明一份：引用的 --deep-text / --page-bg 由 :root.dark 覆盖，
+   自定义属性在同一元素上求值，切深色时这几个跟着翻。
+   注意别挪进 variables.styl —— Stylus 会把 color-mix() 整条丢掉。 */
+:root {
+  --card-surface: color-mix(in oklab, var(--deep-text) 5%, var(--page-bg));
+  --card-surface-hover: color-mix(in oklab, var(--deep-text) 11%, var(--page-bg));
+  --card-border: color-mix(in oklab, var(--deep-text) 14%, transparent);
+  --card-border-hover: color-mix(in oklab, var(--deep-text) 30%, transparent);
+
+  /* 撕纸毛边面板：feDisplacementMap 把矩形边缘推成凹凸纸口，链式 drop-shadow 的
+     第一层是撕口的极细亮边、后面才是纸的落影。手风琴与许可卡共用，
+     滤镜定义由 PaperDeckleDefs 在文章页渲染一份 */
+  --paper-deckle-rim: color-mix(in srgb, var(--deep-text) 22%, transparent);
+  --paper-deckle-filter: url("#paper-deckle")
+    drop-shadow(0 0 0.5px var(--paper-deckle-rim))
+    drop-shadow(0 1px 2px rgb(0 0 0 / 6%))
+    drop-shadow(0 2px 6px rgb(0 0 0 / 10%));
 }
 
 /* 自定义工具类 - Tailwind v4 使用 @utility 定义 */
@@ -76,9 +89,9 @@
   }
 }
 
-/* 确保平滑滚动，防止全屏元素溢出 */
+/* 跨页定位不使用平滑滚动，页内交互按需显式开启。 */
 html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     overflow-x: hidden;
 }
 
@@ -265,40 +278,27 @@ html {
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        gap: 0.5rem;
+        gap: 0.75rem;
         pointer-events: none;
     }
     .floating-dock > * { pointer-events: auto; }
     .dock-btn {
+        /* 齿轮切换：图标转出、文字转进，移出时反向转回图标 */
+        --dock-btn-gear-time: 300ms;
+        --dock-btn-gear-motion: cubic-bezier(0.34, 1.56, 0.64, 1);
         width: 3.125rem;
         height: 3.125rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 0.75rem;
-        border: 2px solid #000;
-        background: #fff;
-        color: #000;
-        transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+        border-radius: 1.25rem;
+        border: none;
+        background-color: var(--navbar-bg);
+        color: var(--deep-text);
         overflow: hidden;
         position: relative;
         flex-shrink: 0;
         cursor: pointer;
-    }
-    .dock-btn:hover {
-        background: #000;
-        color: #fff;
-        border-color: #fff;
-    }
-    :root.dark .dock-btn {
-        border-color: #fff;
-        background: #000;
-        color: #fff;
-    }
-    :root.dark .dock-btn:hover {
-        background: #fff;
-        color: #000;
-        border-color: #000;
     }
     .dock-btn .dock-btn-icon {
         position: absolute;
@@ -306,7 +306,9 @@ html {
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: transform 200ms ease-out, opacity 200ms ease-out;
+        transition:
+            transform var(--dock-btn-gear-time) var(--dock-btn-gear-motion),
+            opacity 180ms ease-out;
     }
     .dock-btn .dock-btn-label {
         position: absolute;
@@ -315,27 +317,38 @@ html {
         align-items: center;
         justify-content: center;
         font-size: 0.8125rem;
-        font-weight: 700;
-        font-family: ui-monospace, SFMono-Regular, monospace;
-        letter-spacing: 0.02em;
-        line-height: 1.1;
+        font-weight: 600;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+        letter-spacing: 0;
+        line-height: 1.2;
         text-align: center;
         padding: 0.125rem;
         opacity: 0;
-        transform: translateY(8px);
-        transition: transform 200ms ease-out 30ms, opacity 200ms ease-out 30ms;
+        transform: rotate(-90deg) scale(0.7);
+        transition:
+            transform var(--dock-btn-gear-time) var(--dock-btn-gear-motion),
+            opacity 180ms ease-in;
         pointer-events: none;
         word-break: break-word;
     }
     .dock-btn:hover .dock-btn-icon,
     .dock-btn:focus-visible .dock-btn-icon {
-        transform: translateY(-6px);
+        transform: rotate(90deg) scale(0.7);
         opacity: 0;
     }
     .dock-btn:hover .dock-btn-label,
     .dock-btn:focus-visible .dock-btn-label {
-        transform: translateY(0);
+        transform: rotate(0deg) scale(1);
         opacity: 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .dock-btn .dock-btn-icon,
+        .dock-btn .dock-btn-label,
+        .dock-btn:hover .dock-btn-icon,
+        .dock-btn:hover .dock-btn-label {
+            transform: none;
+            transition: opacity 120ms linear;
+        }
     }
     .dock-drawer {
         --dock-drawer-radius: 1rem;
@@ -372,20 +385,6 @@ html {
             border-bottom: 0;
             border-top-width: 2px;
             border-radius: var(--dock-drawer-radius) var(--dock-drawer-radius) 0 0;
-        }
-        .dock-tags-list {
-            gap: 0.25rem;
-            max-height: 45vh;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-        .dock-tag-item {
-            padding: 0.1875rem 0.5rem;
-            font-size: 0.75rem;
-            gap: 0.25rem;
-        }
-        .dock-tag-count {
-            font-size: 0.625rem;
         }
     }
     
@@ -479,7 +478,7 @@ html {
     }
 
     .dropdown-menu {
-        @apply absolute top-full left-0 pt-2 opacity-0 invisible pointer-events-none transition-all duration-200 ease-out transform translate-y-[-8px] z-50;
+        @apply absolute top-full left-0 pt-5 opacity-0 invisible pointer-events-none transition-all duration-200 ease-out transform translate-y-[-8px] z-50;
     }
 
     .dropdown-container:hover .dropdown-menu,
@@ -494,33 +493,22 @@ html {
 
     .dropdown-content,
     .dropdown-content-wrapper {
-        @apply border border-(--line-divider) py-2 min-w-48 rounded-xl;
-        background: color-mix(in oklch, var(--float-panel-bg) 85%, transparent);
-        backdrop-filter: blur(16px) saturate(180%);
-        -webkit-backdrop-filter: blur(16px) saturate(180%);
-        border-style: solid;
-        transition: border-style 0.15s ease;
-    }
-
-    .dropdown-content:hover,
-    .dropdown-content-wrapper:hover {
-        border-style: dashed;
+        @apply border py-2 min-w-48 rounded-xl;
+        /* 细灰色边框：基于 --deep-text 28% 混色，随主题自动适配 */
+        border-color: color-mix(in oklch, var(--deep-text) 28%, transparent);
+        background: color-mix(in oklch, var(--float-panel-bg) 92%, transparent);
     }
 
     .dropdown-item {
         @apply flex items-center justify-between px-4 py-2.5 text-black/75 dark:text-white/75 hover:text-(--primary) transition-colors duration-150 font-medium;
         border: 1.5px solid transparent;
         border-radius: 0.75rem;
-        background-color: transparent !important;
+        background-color: transparent;
     }
 
+    /* 与导航栏无边框悬停高亮保持一致（navbar-hover-highlight 同款灰色背景） */
     .dropdown-item:hover {
-        border-color: oklch(0.2 0 0);
-        background-color: transparent !important;
-    }
-
-    :root.dark .dropdown-item:hover {
-        border-color: oklch(0.75 0 0);
+        background-color: color-mix(in oklch, var(--deep-text) 8%, transparent);
     }
 
     /* 移动端菜单样式 */
@@ -619,79 +607,6 @@ html {
   --_spoiler-mask: color-mix(in oklch, var(--primary) 55%, white 45%);
 }
 
-/* 文章列表布局切换样式 */
-.post-list-layout-switch {
-  @apply flex items-center gap-2 mb-6 p-3 bg-(--card-bg) rounded-lg border border-(--line-divider);
-}
-
-.post-list-layout-switch span {
-  @apply text-sm text-(--text-secondary);
-}
-
-.post-list-layout-switch .layout-buttons {
-  @apply flex gap-1;
-}
-
-.post-list-layout-switch button {
-  @apply px-3 py-1.5 text-sm rounded-md transition-colors;
-}
-
-.post-list-layout-switch button.active {
-  @apply bg-(--primary) text-white;
-}
-
-.post-list-layout-switch button:not(.active) {
-  @apply bg-(--bg-secondary) text-(--text-secondary) hover:bg-(--bg-hover);
-}
-
-/* 网格模式下的文章卡片样式调整 */
-.post-list-container.grid-mode .post-card-item {
-  @apply w-full;
-}
-
-.post-list-container.grid-mode .post-card-item a[href] {
-  @apply text-xl before:h-4 before:top-[28px] before:left-[-18px] truncate;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.4;
-  max-height: 2.8em; /* 2行的高度 */
-}
-
-.post-list-container.grid-mode .post-card-item a[aria-label] {
-  @apply hidden;
-}
-
-.post-list-container.grid-mode .post-card-item .btn-regular {
-  @apply hidden;
-}
-
-.post-list-container.grid-mode .post-card-item .line-clamp-1 {
-  @apply line-clamp-2;
-}
-
-/* 网格模式下的卡片内容区域调整 */
-.post-list-container.grid-mode .post-card-item > div {
-  @apply p-4;
-}
-
-/* 网格模式下的元数据样式调整 */
-.post-list-container.grid-mode .post-card-item .post-meta {
-  @apply mb-2;
-}
-
-/* 网格模式下的描述文本调整 */
-.post-list-container.grid-mode .post-card-item .description {
-  @apply text-sm mb-2 line-clamp-2;
-}
-
-/* 网格模式下的统计信息调整 */
-.post-list-container.grid-mode .post-card-item .stats {
-  @apply text-xs;
-}
-
 /* 响应式分页样式 */
 .device-mobile .pagination-info {
   @apply text-xs;
@@ -730,15 +645,6 @@ html {
 
 :root.dark .list-mode .post-card-item {
   border-bottom-color: #fff !important;
-}
-
-/* 布局切换 tabs 边框 */
-.animated-tabs {
-  border: 2px solid #000 !important;
-}
-
-:root.dark .animated-tabs {
-  border-color: #fff !important;
 }
 
 /* ============================================
@@ -800,4 +706,3 @@ html {
   background: #fff !important;
   color: #000 !important;
 }
-

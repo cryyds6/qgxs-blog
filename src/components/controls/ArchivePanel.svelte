@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18n } from "@/i18n/translation-client";
 import { getPostUrlBySlug } from "@/utils/url-utils";
 
 // ===== 类型定义 =====

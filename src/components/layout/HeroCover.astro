@@ -1,0 +1,96 @@
+---
+interface Props {
+	note?: string;
+	puzzleViewBox: string;
+}
+
+const { note, puzzleViewBox } = Astro.props;
+const COVER_COLUMNS = 6;
+// 行数必须与 HeroMosaic 的 rows 一致：荷塘缩到画框后，每片碎块正对一张照片碎片
+const COVER_ROWS = 4;
+const pondImage = `${import.meta.env.BASE_URL}hero-cover/pond.webp`;
+
+const tiles = Array.from(
+	{ length: COVER_COLUMNS * COVER_ROWS },
+	(_, index) => ({
+		column: index % COVER_COLUMNS,
+		row: Math.floor(index / COVER_COLUMNS),
+	}),
+);
+
+const tileStyles = tiles.map((tile) =>
+	[
+		`--cover-offset-x: calc(-${tile.column} * 100% - ${tile.column} * var(--cover-gap));`,
+		`--cover-offset-y: calc(-${tile.row} * 100% - ${tile.row} * var(--cover-gap));`,
+		`--cover-tile-bg-x: ${(tile.column / (COVER_COLUMNS - 1)) * 100}%;`,
+		`--cover-tile-bg-y: ${(tile.row / (COVER_ROWS - 1)) * 100}%;`,
+	].join(" "),
+);
+
+const coverStyle = [
+	`--cover-columns: ${COVER_COLUMNS}`,
+	`--cover-rows: ${COVER_ROWS}`,
+	// 两面以整组卡片为画布，卡缝收拢时印花位置也随轨道尺寸更新。
+	`--cover-print-width: calc(${COVER_COLUMNS} * 100% + ${COVER_COLUMNS - 1} * var(--cover-gap))`,
+	`--cover-print-height: calc(${COVER_ROWS} * 100% + ${COVER_ROWS - 1} * var(--cover-gap))`,
+	// 画卷切成每张卡一片：卡面即画，碎裂时每片碎纸自带画面
+	`--home-hero-pond-image: url(${pondImage})`,
+].join(";");
+---
+
+<div
+	class="home-hero__cover"
+	data-hero-cover
+	aria-hidden="true"
+	style={coverStyle}
+>
+	<!-- 宣纸托底：卡面解码前垫底，碎裂时作为画纸的背面最后退场 -->
+	<div class="home-hero__cover-paper"></div>
+	<!-- 画片卡阵：垫在涟漪与鱼之下，每片正面自带一段画卷 -->
+	<div class="home-hero__cover-grid home-hero__cover-grid--paint">
+		{
+			tiles.map((_, index) => (
+				<div class="home-hero__cover-tile" style={tileStyles[index]}>
+					<div class="home-hero__cover-card" data-hero-cover-shard>
+						<div class="home-hero__cover-face home-hero__cover-front" />
+						<div class="home-hero__cover-face home-hero__cover-back" />
+					</div>
+				</div>
+			))
+		}
+	</div>
+	<canvas class="home-hero__cover-water" aria-hidden="true"></canvas>
+	<!-- 前景遮挡层：荷叶/荷花/湖石抬到鱼与涟漪之上（内容由脚本按画卷墨色生成） -->
+	<canvas class="home-hero__cover-objects" aria-hidden="true"></canvas>
+	<!-- 飞行层：蜻蜓在纸面之上飞，不被荷叶遮挡 -->
+	<canvas class="home-hero__cover-air" aria-hidden="true"></canvas>
+	<!-- 印字卡阵：题字与朱印压在一切之上，碎裂时和画片逐片同步飞散 -->
+	<div class="home-hero__cover-grid home-hero__cover-grid--print">
+		{
+			tiles.map((tile, index) => (
+				<div class="home-hero__cover-tile" style={tileStyles[index]}>
+					<div class="home-hero__cover-card" data-hero-cover-card>
+						<div class="home-hero__cover-face home-hero__cover-front">
+							<span class="home-hero__cover-print">
+								<span class="home-hero__cover-title"></span>
+								{note && <span class="home-hero__cover-note">{note}</span>}
+								<span class="home-hero__cover-seal" aria-hidden="true">奇怪</span>
+							</span>
+						</div>
+						<div class="home-hero__cover-face home-hero__cover-back">
+							<svg
+								class="home-hero__cover-seams"
+								viewBox={puzzleViewBox}
+								preserveAspectRatio="xMidYMid slice"
+								aria-hidden="true"
+								focusable="false"
+							>
+								<use href="#home-hero-puzzle-seams" />
+							</svg>
+						</div>
+					</div>
+				</div>
+			))
+		}
+	</div>
+</div>

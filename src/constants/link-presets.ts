@@ -1,5 +1,5 @@
 import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
+import { i18n } from "../i18n/translation-client";
 import { LinkPreset, type NavBarLink } from "../types/config";
 
 export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
@@ -11,12 +11,12 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 	[LinkPreset.About]: {
 		name: i18n(I18nKey.about),
 		url: "/about/",
-		icon: "material-symbols:person",
+		icon: "mdi:information-outline",
 	},
 	[LinkPreset.Archive]: {
 		name: i18n(I18nKey.archive),
 		url: "/archive/",
-		icon: "material-symbols:schedule-outline-rounded",
+		icon: "material-symbols:inventory-2",
 	},
 	[LinkPreset.PostList]: {
 		name: i18n(I18nKey.postList),
@@ -58,31 +58,20 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 		url: "/stats/",
 		icon: "material-symbols:bar-chart",
 	},
-	[LinkPreset.Calendar]: {
-		name: i18n(I18nKey.calendar),
-		url: "/calendar/",
-		icon: "material-symbols:calendar-today",
-	},
 	[LinkPreset.Categories]: {
-		name: "分类标签",
+		name: "图谱",
 		url: "/categories/",
-		icon: "material-symbols:category",
+		icon: "material-symbols:hub-outline",
 	},
 	[LinkPreset.Tags]: {
 		name: i18n(I18nKey.tags),
 		url: "/tags/",
 		icon: "material-symbols:label",
 	},
-	[LinkPreset.Feibichi]: {
-		name: i18n(I18nKey.feibichi),
-		url: "https://www.mmzhiku.xyz/",
-		icon: "material-symbols:link",
-		external: true,
-	},
 	[LinkPreset.ContactMe]: {
 		name: i18n(I18nKey.contactMe),
 		url: "/contact/",
-		icon: "material-symbols:mail",
+		icon: "mingcute:group-line",
 	},
 	[LinkPreset.QQGroup]: {
 		name: i18n(I18nKey.qqGroup),
@@ -98,35 +87,23 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 	[LinkPreset.NavMy]: {
 		name: i18n(I18nKey.navMy),
 		url: "/my/",
-		icon: "material-symbols:person",
+		icon: "mingcute:more-1-line",
+	},
+	[LinkPreset.NavLinks]: {
+		name: i18n(I18nKey.navLinks),
+		// 父项有子菜单时渲染为按钮，不使用该 url；此处保持与主要子项一致
+		url: "/collections/",
+		icon: "mingcute:compass-line",
+	},
+	// qgxs 独有页面
+	[LinkPreset.Calendar]: {
+		name: i18n(I18nKey.calendar),
+		url: "/calendar/",
+		icon: "material-symbols:calendar-today",
 	},
 	[LinkPreset.Music]: {
 		name: i18n(I18nKey.music),
 		url: "/music/",
 		icon: "material-symbols:graphic-eq-rounded",
-	},
-	[LinkPreset.Memorial]: {
-		name: "纪念",
-		url: "https://3181314.xyz",
-		icon: "material-symbols:edit-location",
-		external: true,
-	},
-	[LinkPreset.ImageBed]: {
-		name: "图床",
-		url: "https://img.3181314.xyz/login",
-		icon: "material-symbols:altitude-outline-rounded",
-		external: true,
-	},
-	[LinkPreset.Monitoring]: {
-		name: "监控",
-		url: "https://status.3181314.xyz",
-		icon: "material-symbols:monitoring-rounded",
-		external: true,
-	},
-	[LinkPreset.SBTI]: {
-		name: "SBTI人格测试",
-		url: "https://sbti-test-3n1.pages.dev/",
-		icon: "material-symbols:monitoring-rounded",
-		external: true,
 	},
 };

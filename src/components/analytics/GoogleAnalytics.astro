@@ -6,9 +6,9 @@ interface Props {
 const { analyticsId } = Astro.props;
 ---
 
-<!-- Google tag (gtag.js) -->
-<script is:inline data-swup-ignore-script async src={`https://www.googletagmanager.com/gtag/js?id=${analyticsId}`}></script>
-<script is:inline data-swup-ignore-script define:vars={{analyticsId}}>window.dataLayer = window.dataLayer || [];
+<!-- Google tag (gtag.js)：dataLayer 立即就绪，gtag.js 等加载页退场后再注入，避免和首屏抢带宽 -->
+<script is:inline data-swup-ignore-script define:vars={{analyticsId}}>
+window.dataLayer = window.dataLayer || [];
 
 function gtag() {
     dataLayer.push(arguments);
@@ -16,4 +16,33 @@ function gtag() {
 
 gtag('js', new Date());
 gtag('config', analyticsId);
+
+;(() => {
+    // 与 src/utils/page-loader-controller.js 的 LOADER_HIDDEN_EVENT 保持一致
+    const LOADER_HIDDEN_EVENT = 'firefly:page-loader-hidden'
+    let started = false
+
+    const inject = () => {
+        if (started) return
+        started = true
+        const script = document.createElement('script')
+        script.async = true
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(analyticsId)
+        document.head.appendChild(script)
+    }
+
+    document.addEventListener(LOADER_HIDDEN_EVENT, inject, { once: true })
+
+    const afterLoad = () => {
+        const loader = document.getElementById('page-loader')
+        const isLoaderCovering =
+            !!loader && !loader.hidden && !loader.classList.contains('page-loader--hidden')
+        // 加载页还盖着就交给 hidden 事件；没有加载页（窄屏 / 未启用）直接注入
+        if (isLoaderCovering) return
+        inject()
+    }
+
+    if (document.readyState === 'complete') afterLoad()
+    else window.addEventListener('load', afterLoad, { once: true })
+})()
 </script>

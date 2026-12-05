@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import { onDestroy, onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "../../i18n/i18nKey";
-import { i18n } from "../../i18n/translation";
+import { i18n } from "../../i18n/translation-client";
 
 export let title: string;
 export let author: string;

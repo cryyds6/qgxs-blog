@@ -6,10 +6,35 @@ interface Props {
 const { clarityId } = Astro.props;
 ---
 
+<!-- Clarity：等加载页退场后再注入，避免和首屏资源抢带宽 -->
 <script is:inline data-swup-ignore-script define:vars={{ clarityId }}>
-    (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", clarityId);
+    ;(() => {
+        // 与 src/utils/page-loader-controller.js 的 LOADER_HIDDEN_EVENT 保持一致
+        const LOADER_HIDDEN_EVENT = 'firefly:page-loader-hidden'
+        let started = false
+
+        const inject = () => {
+            if (started) return
+            started = true;
+            (function(c,l,a,r,i,t,y){
+                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", clarityId);
+        }
+
+        document.addEventListener(LOADER_HIDDEN_EVENT, inject, { once: true })
+
+        const afterLoad = () => {
+            const loader = document.getElementById('page-loader')
+            const isLoaderCovering =
+                !!loader && !loader.hidden && !loader.classList.contains('page-loader--hidden')
+            // 加载页还盖着就交给 hidden 事件；没有加载页（窄屏 / 未启用）直接注入
+            if (isLoaderCovering) return
+            inject()
+        }
+
+        if (document.readyState === 'complete') afterLoad()
+        else window.addEventListener('load', afterLoad, { once: true })
+    })()
 </script>

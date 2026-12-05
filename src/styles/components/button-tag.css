@@ -1,11 +1,36 @@
 /* ============================================
    标签按钮 — 来自 ButtonTag.astro
+   灰虹 Mistral v2：chip = tint 底 + deep 字，1px 透明边占位，
+   按容器内位置循环 7 色相；hover 反相为 deep 底 + tint 字
    ============================================ */
 
 .tag-border {
-	border: 2px solid #000;
+	border: 1px solid transparent;
 	border-radius: 0 !important;
+	background: var(--tnt-blue);
+	color: var(--dpk-blue);
+	transition: background-color 150ms ease, color 150ms ease;
 }
-:root.dark .tag-border {
-	border-color: #fff;
-}
+
+.tag-border:nth-of-type(7n+1) { background: var(--tnt-red); color: var(--dpk-red); }
+.tag-border:nth-of-type(7n+2) { background: var(--tnt-orange); color: var(--dpk-orange); }
+.tag-border:nth-of-type(7n+3) { background: var(--tnt-yellow); color: var(--dpk-yellow); }
+.tag-border:nth-of-type(7n+4) { background: var(--tnt-green); color: var(--dpk-green); }
+.tag-border:nth-of-type(7n+5) { background: var(--tnt-cyan); color: var(--dpk-cyan); }
+.tag-border:nth-of-type(7n+6) { background: var(--tnt-blue); color: var(--dpk-blue); }
+.tag-border:nth-of-type(7n+7) { background: var(--tnt-purple); color: var(--dpk-purple); }
+
+.tag-border:nth-of-type(7n+1):hover,
+.tag-border:nth-of-type(7n+1):active { background: var(--dpk-red); color: var(--tnt-red); }
+.tag-border:nth-of-type(7n+2):hover,
+.tag-border:nth-of-type(7n+2):active { background: var(--dpk-orange); color: var(--tnt-orange); }
+.tag-border:nth-of-type(7n+3):hover,
+.tag-border:nth-of-type(7n+3):active { background: var(--dpk-yellow); color: var(--tnt-yellow); }
+.tag-border:nth-of-type(7n+4):hover,
+.tag-border:nth-of-type(7n+4):active { background: var(--dpk-green); color: var(--tnt-green); }
+.tag-border:nth-of-type(7n+5):hover,
+.tag-border:nth-of-type(7n+5):active { background: var(--dpk-cyan); color: var(--tnt-cyan); }
+.tag-border:nth-of-type(7n+6):hover,
+.tag-border:nth-of-type(7n+6):active { background: var(--dpk-blue); color: var(--tnt-blue); }
+.tag-border:nth-of-type(7n+7):hover,
+.tag-border:nth-of-type(7n+7):active { background: var(--dpk-purple); color: var(--tnt-purple); }

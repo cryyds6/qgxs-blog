@@ -1,7 +1,24 @@
-import { getAllPostMeta } from "@/utils/all-post-meta";
+import { getSortedPosts } from "@/utils/content-utils";
 
 export async function GET(): Promise<Response> {
-	const allPostsData = await getAllPostMeta();
+	const posts = await getSortedPosts();
 
-	return new Response(JSON.stringify(allPostsData));
+	const allPostsData = posts
+		.map((post) => ({
+			id: post.id,
+			title: post.data.title,
+			description: post.data.description,
+			published: post.data.published.getTime(),
+			category: post.data.category || "",
+			password: !!post.data.password,
+		}))
+		// 日历按纯日期排序，忽略置顶
+		.sort((a, b) => b.published - a.published);
+
+	return new Response(JSON.stringify(allPostsData), {
+		headers: {
+			"Content-Type": "application/json; charset=utf-8",
+			"Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+		},
+	});
 }

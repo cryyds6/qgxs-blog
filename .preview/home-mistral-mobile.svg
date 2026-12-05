@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="932" viewBox="0 0 432 932" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <linearGradient id="rainbow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cd645f"/>
+      <stop offset="0.17" stop-color="#c5702b"/>
+      <stop offset="0.34" stop-color="#a18700"/>
+      <stop offset="0.51" stop-color="#3c9f5b"/>
+      <stop offset="0.68" stop-color="#00a0a9"/>
+      <stop offset="0.85" stop-color="#488ad9"/>
+      <stop offset="1" stop-color="#a16fc6"/>
+    </linearGradient>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffe4e1"/>
+      <stop offset="0.17" stop-color="#fee7d7"/>
+      <stop offset="0.34" stop-color="#f1edd3"/>
+      <stop offset="0.51" stop-color="#daf3e1"/>
+      <stop offset="0.68" stop-color="#cff4f6"/>
+      <stop offset="0.85" stop-color="#daeeff"/>
+      <stop offset="1" stop-color="#f1e6ff"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b3a55"/>
+      <stop offset="1" stop-color="#141b2b"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="432" height="932" fill="#ffffff"/>
+  <!-- 顶部淡彩虹衬底（tint 层，只作氛围） -->
+  <rect width="432" height="300" fill="url(#wash)" opacity="0.85"/>
+  <rect width="432" height="300" fill="url(#fade)"/>
+
+  <!-- 头像 -->
+  <circle cx="216" cy="118" r="57" fill="#e8e6f0"/>
+  <circle cx="216" cy="118" r="57" fill="none" stroke="#000" stroke-width="2.5"/>
+  <circle cx="216" cy="118" r="64" fill="none" stroke="url(#rainbow)" stroke-width="2" stroke-dasharray="6 5" opacity="0.7"/>
+
+  <!-- 标题：彩虹 Logo（bright 层，与 PC 端 home-hero 同款处理） -->
+  <text x="216" y="212" text-anchor="middle" font-size="37" font-weight="800" fill="url(#rainbow)">Odd.G</text>
+
+  <!-- 职业标签：保持灰阶（60-30-10 纪律） -->
+  <text x="216" y="243" text-anchor="middle" font-size="15" fill="#6b7280">JLDU屋里系 / 赛博隐士 / 卧室CEO</text>
+
+  <!-- 签名条：tnt-cyan 底 + dpk-cyan 字 -->
+  <rect x="52" y="262" width="328" height="32" rx="9" fill="#cff4f6"/>
+  <rect x="52" y="262" width="4" height="32" rx="2" fill="#00a0a9"/>
+  <text x="216" y="283" text-anchor="middle" font-size="13.5" font-weight="600" fill="#007b83">蜈蚣百足，行不及蛇；雄鸡两翼，飞不过鸦。</text>
+
+  <!-- 文章卡片 -->
+  <g filter="url(#soft)">
+    <rect x="48" y="345" width="292" height="212" rx="16" fill="url(#cover)"/>
+  </g>
+  <rect x="48" y="345" width="292" height="212" rx="16" fill="none" stroke="#000" stroke-width="2"/>
+  <text x="66" y="492" font-size="15" font-weight="700" fill="#ffffff">Linux服务器性能网络</text>
+  <text x="66" y="512" font-size="15" font-weight="700" fill="#ffffff">测试脚本合集转载</text>
+  <rect x="66" y="525" width="82" height="22" rx="6" fill="#daf3e1"/>
+  <text x="107" y="540" text-anchor="middle" font-size="12" font-weight="600" fill="#297b44">资源推荐</text>
+  <text x="158" y="541" font-size="12" fill="#9ca3af">2025年12月23日</text>
+
+  <!-- 右侧半露卡片 -->
+  <rect x="352" y="345" width="120" height="212" rx="16" fill="#3b3550" opacity="0.55"/>
+  <rect x="364" y="525" width="76" height="22" rx="6" fill="#f1e6ff" opacity="0.8"/>
+  <text x="402" y="540" text-anchor="middle" font-size="12" font-weight="600" fill="#7c549a" opacity="0.85">AI绘画</text>
+
+  <!-- 轮播圆点：激活态 bright 蓝 -->
+  <circle cx="196" cy="588" r="4.5" fill="#488ad9"/>
+  <circle cx="214" cy="588" r="4" fill="#d1d5db"/>
+  <circle cx="232" cy="588" r="4" fill="#d1d5db"/>
+
+  <!-- 统计行：数字按 hue 循环（沿用 section-label 括号循环手法），标签灰阶 -->
+  <text x="216" y="636" text-anchor="middle" font-size="14">
+    <tspan font-weight="800" fill="#cd645f">28</tspan><tspan fill="#6b7280"> 文章 · </tspan><tspan font-weight="800" fill="#c5702b">31.3k</tspan><tspan fill="#6b7280"> 字 · </tspan><tspan font-weight="800" fill="#3c9f5b">--</tspan><tspan fill="#6b7280"> 访客 · </tspan><tspan font-weight="800" fill="#488ad9">--</tspan><tspan fill="#6b7280"> 浏览</tspan>
+  </text>
+
+  <!-- 分隔细线 -->
+  <line x1="88" y1="668" x2="344" y2="668" stroke="#e5e7eb" stroke-width="1.5"/>
+
+  <!-- 社交图标：每枚一个 bright 色相 -->
+  <g stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(108,706)" stroke="#00a0a9">
+      <path d="M-9 2 a9 8 0 1 1 18 0 a9 8 0 0 1 -18 0 M-4 -2 h0.5 M4 -2 h0.5 M-3 5 q3 2 6 0"/>
+    </g>
+    <g transform="translate(162,706)" stroke="#cd645f">
+      <rect x="-10" y="-7" width="20" height="15" rx="4"/>
+      <path d="M-5 -12 l3 5 M5 -12 l-3 5 M-4 0 v4 M4 0 v4"/>
+    </g>
+    <g transform="translate(216,706)" stroke="#000000">
+      <circle cx="0" cy="1" r="9"/>
+      <path d="M-4 8 v3 q4 2 8 0 v-3 M-2 -4 q2 6 4 0"/>
+    </g>
+    <g transform="translate(270,706)" stroke="#3c9f5b">
+      <rect x="-10" y="-7" width="20" height="15" rx="3"/>
+      <path d="M-10 -5 l10 8 l10 -8"/>
+    </g>
+    <g transform="translate(324,706)" stroke="#c5702b">
+      <path d="M-8 7 a8 8 0 0 1 16 0 M-8 1 a12 12 0 0 1 12 6 M-8 -5 a16 16 0 0 1 16 12"/>
+      <circle cx="-6" cy="7" r="2" fill="#c5702b" stroke="none"/>
+    </g>
+  </g>
+
+  <!-- MobileDock 胶囊：ink 描边 + 激活段 tnt-blue 底 -->
+  <g filter="url(#soft)">
+    <rect x="86" y="846" width="260" height="58" rx="29" fill="#ffffff"/>
+  </g>
+  <rect x="86" y="846" width="260" height="58" rx="29" fill="none" stroke="#000" stroke-width="2.5"/>
+  <rect x="94" y="852" width="84" height="46" rx="23" fill="#daeeff"/>
+  <g transform="translate(114,875)" stroke="#3469aa" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-8 2 l8 -8 l8 8 M-6 0 v7 h12 v-7"/>
+  </g>
+  <text x="132" y="880" font-size="14" font-weight="700" fill="#3469aa">主页</text>
+  <circle cx="216" cy="875" r="20" fill="#000"/>
+  <g transform="translate(216,875)" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-linecap="round">
+    <circle r="5.5"/>
+    <path d="M0 -9 v-2.5 M0 9 v2.5 M-9 0 h-2.5 M9 0 h2.5 M-6.4 -6.4 l-1.8 -1.8 M6.4 6.4 l1.8 1.8 M6.4 -6.4 l1.8 -1.8 M-6.4 6.4 l-1.8 1.8"/>
+  </g>
+  <g transform="translate(266,875)" stroke="#000" stroke-width="2.4" fill="none" stroke-linecap="round">
+    <path d="M-8 -6 h16 M-8 0 h16 M-8 6 h16"/>
+  </g>
+  <text x="284" y="880" font-size="14" font-weight="700" fill="#000">菜单</text>
+</svg>

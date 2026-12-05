@@ -6,6 +6,13 @@
 	padding-bottom: 0;
 }
 
+/* 仅首页 PC 端：最底层底部贴合页脚；移动端主页是 legacy 层，不适用 */
+@media (min-width: 769px) {
+	#main-grid-wrapper:has(.home-page) .site-footer {
+		margin-top: 0;
+	}
+}
+
 .home-section-title-wrapper {
 	width: 100%;
 	max-width: 24rem;

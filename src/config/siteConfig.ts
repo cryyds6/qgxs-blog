@@ -19,6 +19,12 @@ export const siteConfig: SiteConfig = {
 	description:
 		"Odd Gentleman（奇怪先生）的个人博客，记录思考、技术与生活碎片。",
 
+	// 头像：owner=站长，bot=AI bot（public 路径）
+	avatar: {
+		owner: "/assets/images/aut.webp",
+		bot: "/assets/images/aut.webp",
+	},
+
 	// 站点关键词
 	keywords: [
 		"Odd.G",
@@ -37,14 +43,14 @@ export const siteConfig: SiteConfig = {
 		hue: 165,
 		// 是否对访问者隐藏主题色选择器
 		fixed: false,
-		// 默认模式："light" 亮色，"dark" 暗色
-		defaultMode: "dark",
+		// 默认模式："light" 亮色，"dark" 暗色（灰虹 Mistral v2：白色基调）
+		defaultMode: "light",
 	},
 
-	// 页面整体宽度（单位：rem）
+	// 页面整体宽度（单位：rem），导航栏与内容区共用此宽度基准
 	// 数值越大可以让页面内容区域更宽
 	// 在使用单侧栏边栏时，建议调低一些宽度以获得更好的视觉效果。
-	pageWidth: 100,
+	pageWidth: 64,
 
 	// Favicon 配置
 	favicon: [
@@ -92,10 +98,6 @@ export const siteConfig: SiteConfig = {
 			src: "/favicon/android-chrome-512x512.png",
 			sizes: "512x512",
 		},
-		{
-			src: "/favicon/safari-pinned-tab.svg",
-			sizes: "any",
-		},
 	],
 
 	// 导航栏配置
@@ -124,14 +126,6 @@ export const siteConfig: SiteConfig = {
 	// 示例："Asia/Shanghai", "UTC", 如果为空，则按照构建服务器的时区进行时区转换
 	timezone: "Asia/Shanghai",
 
-	// 上下班时间配置（24小时制），用于首页头像涟漪动效和状态按钮
-	workHours: {
-		start: 9, // 上班时间 9:00
-		end: 18, // 下班时间 18:00
-		// 工作日范围，0=周日 1=周一 ... 6=周六，默认周一到周五
-		workDays: [1, 2, 3, 4, 5, 6],
-	},
-
 	// 提醒框（Admonitions）配置，修改后需要重启开发服务器才能生效
 	// 主题：'github' | 'obsidian' | 'vitepress'，每个主题风格和语法不同，可根据喜好选择
 	rehypeCallouts: {
@@ -144,52 +138,31 @@ export const siteConfig: SiteConfig = {
 	// 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
 	outdatedThreshold: 30,
 
-	// 是否开启分享海报生成功能
-	sharePoster: true,
+	// 是否显示文章顶部的分享按钮行
+	postShare: true,
 
 	// OpenGraph图片功能,注意开启后要渲染很长时间，不建议本地调试的时候开启
 	generateOgImages: false,
 
 	defaultOgImage: "/assets/images/aut.webp",
 
-	// 页面开关配置 - 控制特定页面的访问权限，设为false会返回404
-	pages: {
-		// 友链页面开关
-		friends: true,
-		// 赞助页面开关
-		sponsor: true,
-		// 留言板页面开关，需要配置评论系统
-		guestbook: false,
-		// 相册页面开关
-		gallery: true,
-		// 收藏API页面开关
-		collections: true,
-		// 日历页面开关
-		calendar: true,
+	// 页面加载动效配置
+	pageLoader: {
+		enabled: true,
 	},
 
-	// 分类导航栏开关，在首页和归档页顶部显示分类快捷导航
-	categoryBar: true,
-
-	// 文章列表布局配置
-	postListLayout: {
-		// 默认布局模式："list" 列表模式（单列布局），"grid" 网格模式（多列布局）
-		defaultMode: "list",
-		// 移动端默认布局模式，不设置则跟随 defaultMode
-		mobileDefaultMode: "list",
-		// 是否在文章列表中显示标签
-		showTags: true,
-		// 文章简介显示行数，设为 0 则不截断
-		descriptionLines: 2,
-		// 是否允许用户切换布局
-		allowSwitch: true,
-		// 网格布局配置，仅在 defaultMode 为 "grid" 或允许切换布局时生效
-		grid: {
-			// 是否开启瀑布流布局，同时有封面图和无封面图的混合文章推荐开启
-			masonry: false,
-			// 网格模式卡片最小宽度(px)，浏览器根据容器宽度自动计算列数
-			columnWidth: 320,
-		},
+	// 页面开关配置 - 控制特定页面的访问权限，设为false会返回404
+	pages: {
+		friends: true,
+		sponsor: true,
+		guestbook: false,
+		gallery: true,
+		collections: true,
+		calendar: true,
+		postList: true,
+		archive: true,
+		about: true,
+		categories: true,
 	},
 
 	// 分页配置
@@ -209,7 +182,6 @@ export const siteConfig: SiteConfig = {
 			websiteId: "2170479d-b6c2-4b4b-adda-794f1c42a607",
 			shareId: "WZogKIY0xxKQYiKm",
 			scriptUrl: "https://cloud.umami.is/script.js",
-			statsApiUrl: "https://cloud.umami.is/analytics/us",
 			// 是否追踪出站链接
 			trackOutboundLinks: true,
 			// 是否收集浏览器性能指标
@@ -249,10 +221,6 @@ export const siteConfig: SiteConfig = {
 	archiveStats: {
 		// 年度文章目标，用于计算归档页的完成率
 		annualPostGoal: 50,
-		github: {
-			enabled: true,
-			username: "cryyds6", // 填写 GitHub 用户名后启用
-		},
 	},
 
 	// 图像优化及响应式配置

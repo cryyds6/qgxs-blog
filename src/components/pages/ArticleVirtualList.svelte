@@ -1,6 +1,6 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18n } from "@i18n/translation-client";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { coverImageConfig } from "@/config/coverImageConfig";

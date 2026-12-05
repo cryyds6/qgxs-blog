@@ -1,72 +1,95 @@
-/* ============================================
-   相册页 — 来自 gallery/index.astro + gallery/[album].astro + AlbumCard.astro
-   ============================================ */
+/* 相册详情与相册卡片 */
+#swup-container:has([data-gallery-page]) {
+	min-height: 100dvh;
+}
 
-/* --- gallery/index.astro --- */
-[data-gallery-tab-nav] {
+#main-grid-wrapper:has([data-gallery-detail]) .site-footer {
 	position: relative;
-}
-
-.gallery-tab-indicator {
-	position: absolute;
-	bottom: 0;
-	height: 2px;
-	background: black;
-	transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 	z-index: 1;
-	pointer-events: none;
 }
 
-:root.dark .gallery-tab-indicator {
-	background: white;
+.gallery-tabs-wrapper {
+	display: flex;
+	margin-bottom: 1.5rem;
+}
+
+.gallery-tabs-pill {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	border: 0;
+	border-radius: 9999px;
+	background: var(--btn-plain-bg-hover);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.gallery-tabs-pill::-webkit-scrollbar {
+	display: none;
+}
+
+.gallery-tabs-indicator {
+	position: absolute;
+	z-index: 0;
+	border-radius: 9999px;
+	background: var(--page-bg);
+	box-shadow: 0 1px 0.25rem color-mix(in oklab, var(--deep-text) 6%, transparent);
+	opacity: 0;
+	pointer-events: none;
+	transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+		top 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+		width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+		height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .gallery-tab-btn {
 	position: relative;
-	z-index: 2;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	flex-shrink: 0;
+	min-height: 1.75rem;
+	padding: 0 0.5rem;
+	border: 0;
+	border-radius: 9999px;
 	background: transparent;
-	border: none;
+	color: var(--content-meta);
+	font-size: 0.75rem;
+	font-weight: 500;
+	white-space: nowrap;
 	cursor: pointer;
-	color: #6b7280;
-	border-bottom: 2px solid transparent;
+	transition: color 0.18s ease;
 }
 
-:root.dark .gallery-tab-btn {
-	color: #9ca3af;
+.gallery-tab-btn > svg {
+	flex-shrink: 0;
 }
 
-.gallery-tab-btn:hover {
-	color: #374151;
+.gallery-tab-btn--active,
+.gallery-tab-btn--inactive:hover,
+.gallery-tab-btn--inactive:focus-visible {
+	color: var(--deep-text);
 }
 
-:root.dark .gallery-tab-btn:hover {
-	color: #d1d5db;
+.gallery-tab-btn--active {
+	cursor: default;
 }
 
-.gallery-tab-btn-active {
-	color: black;
+.gallery-tab-btn:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
 }
 
-:root.dark .gallery-tab-btn-active {
-	color: white;
-}
-
-.gallery-card-fade-in {
-	animation: galleryFadeInUp 0.35s ease-out both;
-}
-
-@keyframes galleryFadeInUp {
-	from {
-		opacity: 0;
-		transform: translateY(10px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
+@media (max-width: 640px) {
+	.gallery-tabs-pill {
+		width: 100%;
 	}
 }
 
-/* --- gallery/[album].astro --- */
 @media (min-width: 640px) {
 	.gallery-masonry {
 		column-width: var(--col-width, 240px) !important;
@@ -75,22 +98,26 @@
 }
 
 /* --- AlbumCard.astro --- */
+/* 卡片以页面底色为基准抬升，亮/暗两档都靠同一组派生变量拉开层次。 */
 .album-card {
+	--album-surface: color-mix(in oklab, var(--deep-text) 8%, var(--page-bg));
+	--album-line: color-mix(in oklab, var(--deep-text) 20%, transparent);
+	--album-shadow: color-mix(in oklab, var(--deep-text) 16%, transparent);
 	position: relative;
 	display: block;
 	overflow: visible;
 	width: 100%;
 	height: 254px;
-	background: #1f1f1f;
+	background: var(--album-surface);
+	border: 1px solid var(--album-line);
 	border-radius: 4px;
-	box-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+	box-shadow: 0 2px 10px var(--album-shadow);
 	transition: 0.3s;
 	text-decoration: none;
 }
 
-:root.dark .album-card {
-	background: #f5f5f5;
-	box-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+.album-card.hidden {
+	display: none;
 }
 
 .album-card::before,
@@ -102,14 +129,10 @@
 	width: 100%;
 	height: 100%;
 	border-radius: 4px;
-	background: #1f1f1f;
+	background: var(--album-surface);
+	border: 1px solid var(--album-line);
 	transition: 0.5s;
 	z-index: -1;
-}
-
-:root.dark .album-card::before,
-:root.dark .album-card::after {
-	background: #f5f5f5;
 }
 
 .album-card:hover::before {
@@ -118,11 +141,7 @@
 
 .album-card:hover::after {
 	transform: rotate(10deg);
-	box-shadow: 0 2px 20px rgba(0, 0, 0, .2);
-}
-
-:root.dark .album-card:hover::after {
-	box-shadow: 0 2px 20px rgba(0, 0, 0, .4);
+	box-shadow: 0 2px 20px var(--album-shadow);
 }
 
 .album-card-imgbox {
@@ -131,7 +150,7 @@
 	left: 10px;
 	bottom: 10px;
 	right: 10px;
-	background: #222;
+	background: color-mix(in oklab, var(--deep-text) 16%, var(--page-bg));
 	transition: bottom 0.5s;
 	z-index: 1;
 	overflow: hidden;
@@ -211,13 +230,9 @@
 .album-card-title {
 	font-weight: 600;
 	font-size: 1.25rem;
-	color: #fff;
+	color: var(--deep-text);
 	line-height: 1.2;
 	margin: 0;
-}
-
-:root.dark .album-card-title {
-	color: #444;
 }
 
 .album-card-meta {
@@ -226,16 +241,12 @@
 	justify-content: center;
 	gap: 0.75rem;
 	font-size: 0.875rem;
-	color: #ccc;
+	color: var(--content-meta);
 	margin-top: 4px;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	padding: 0 10px;
-}
-
-:root.dark .album-card-meta {
-	color: #555;
 }
 
 .album-card-meta > span {

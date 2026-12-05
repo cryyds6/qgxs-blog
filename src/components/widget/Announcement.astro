@@ -3,7 +3,7 @@ import Icon from "@components/common/Icon.astro";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
 import { announcementConfig } from "@/config/announcementConfig";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18n } from "@/i18n/translation-client";
 
 const config = announcementConfig;
 const items = [...config.items].sort((a, b) => b.sort - a.sort);

@@ -3,20 +3,27 @@ import GoogleAnalytics from "@components/analytics/GoogleAnalytics.astro";
 import La51Analytics from "@components/analytics/La51Analytics.astro";
 import MicrosoftClarity from "@components/analytics/MicrosoftClarity.astro";
 import UmamiAnalytics from "@components/analytics/UmamiAnalytics.astro";
+import CodeGroupManager from "@components/features/CodeGroupManager.astro";
+import CopyNoticeManager from "@components/features/CopyNoticeManager.astro";
 import FancyboxManager from "@components/features/FancyboxManager.astro";
-import FloatingLyrics from "@components/features/FloatingLyrics.astro";
 import FontManager from "@components/features/FontManager.astro";
 import MusicManager from "@components/features/MusicManager.astro";
+import MusicPlayer from "@components/features/MusicPlayer.astro";
 import PageLoader from "@components/features/PageLoader.astro";
 import PrivacyModal from "@components/features/PrivacyModal.astro";
-import UserAgreementModal from "@components/features/UserAgreementModal.astro";
+import ToastStack from "@components/features/ToastStack.astro";
+import WikiLinkCardManager from "@components/features/WikiLinkCardManager.astro";
 import ConfigCarrier from "@components/layout/ConfigCarrier.astro";
+import DynamicIsland from "@components/layout/DynamicIsland.astro";
 import MobileDock from "@components/layout/MobileDock.astro";
+import NavbarProfileCard from "@components/layout/NavbarProfileCard.astro";
 import FloatingDock from "@/components/controls/FloatingDock.astro";
 
 import { expressiveCodeConfig, homeConfig, siteConfig } from "@/config";
 import { PAGE_WIDTH } from "@/constants/constants";
 import { defaultFavicons } from "@/constants/icon";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation-client";
 import type { Favicon } from "@/types/config";
 import { url } from "@/utils/url-utils";
 
@@ -25,6 +32,14 @@ import "@/styles/variables.styl";
 import "@/styles/markdown-extend.styl";
 import "@rehype-callouts-theme";
 
+interface ArticleMeta {
+	published?: Date;
+	updated?: Date;
+	author?: string;
+	category?: string;
+	tags?: string[];
+}
+
 interface Props {
 	title?: string;
 	banner?: string;
@@ -32,15 +47,30 @@ interface Props {
 	lang?: string;
 	setOGTypeArticle?: boolean;
 	postSlug?: string;
+	robots?: string;
+	articleMeta?: ArticleMeta;
+	/** 显式指定的社交分享图（绝对 URL），文章页传真实封面 */
+	ogImage?: string;
 }
 
-const { title, description, setOGTypeArticle, postSlug } = Astro.props;
+const {
+	title,
+	description,
+	setOGTypeArticle,
+	postSlug,
+	articleMeta,
+	robots,
+	ogImage,
+} = Astro.props;
 let { lang } = Astro.props;
 
 const configHue = siteConfig.themeColor.hue;
 
 let pageTitle: string;
-if (title) {
+
+if (title === siteConfig.title) {
+	pageTitle = siteConfig.title;
+} else if (title) {
 	pageTitle = `${title} - ${siteConfig.title}`;
 } else {
 	pageTitle = siteConfig.subtitle
@@ -48,12 +78,16 @@ if (title) {
 		: siteConfig.title;
 }
 
-let ogImageUrl: string | undefined;
-if (siteConfig.generateOgImages && postSlug) {
-	ogImageUrl = new URL(`/og/${postSlug}.png`, Astro.site).toString();
-} else if (siteConfig.defaultOgImage) {
-	ogImageUrl = new URL(siteConfig.defaultOgImage, Astro.site).toString();
-}
+// og:image 三级优先（对齐上游 Firefly 的顺序）：构建期生成的 OG 卡片图 → 显式传入的真实
+// 封面 → 站点默认图。OG 卡片图必须排在封面之前：封面经 Astro 图片服务转成 WebP，而 QQ /
+// 微信等国内抓取器对 WebP 渲染不稳定，卡片常常有标题没图。
+// 站点默认图兜底是上游没有的一档，用于保证非文章页（首页 / 归档 / 枢纽页）也带 og:image。
+const ogImageUrl =
+	(siteConfig.generateOgImages && postSlug
+		? new URL(`/og/${postSlug}.png`, Astro.site).toString()
+		: "") ||
+	ogImage ||
+	new URL(siteConfig.defaultOgImage, Astro.site).toString();
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 
@@ -70,11 +104,13 @@ const siteLang = lang.replace("_", "-");
 <html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]">
   <head>
     <meta charset="UTF-8" />
+    <link rel="dns-prefetch" href="//t.alcy.cc" />
+    <link rel="dns-prefetch" href="//uapis.cn" />
     {siteConfig.analytics?.googleAnalyticsId && (
       <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
     )}
     {siteConfig.font.enable && siteConfig.font.selected?.includes("aazongyiyuan") && (
-      <link rel="preload" href="/fonts/AaZongYiYuan/AaZongYiYuan-2.woff2" as="font" type="font/woff2" crossorigin />
+      <link rel="preload" href={siteConfig.font.fonts.aazongyiyuan.src} as="font" type="font/woff2" crossorigin />
     )}
     {siteConfig.analytics?.microsoftClarityId && (
       <link rel="preconnect" href="https://www.clarity.ms" crossorigin />
@@ -110,27 +146,59 @@ const siteLang = lang.replace("_", "-");
 
     <title>{pageTitle}</title>
     <meta name="description" content={description || siteConfig.description || pageTitle} />
-    {siteConfig.keywords && siteConfig.keywords.length > 0 && (
-      <meta name="keywords" content={siteConfig.keywords.join(", ")} />
-    )}
+    {robots && <meta name="robots" content={robots} />}
+    {/* 文章页用 tags 作为 keywords，否则回退站点级 keywords */}
+    {(() => {
+      const keywords =
+        (setOGTypeArticle && articleMeta?.tags && articleMeta.tags.length > 0)
+          ? articleMeta.tags
+          : (siteConfig.keywords ?? []);
+      return keywords.length > 0 ? <meta name="keywords" content={keywords.join(", ")} /> : null;
+    })()}
     <meta name="author" content={homeConfig.name} />
 
     <meta property="og:site_name" content={siteConfig.title} />
-    <meta property="og:url" content={Astro.url} />
+    <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description || siteConfig.description || pageTitle} />
-    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content={pageTitle} />
     {setOGTypeArticle ? (
       <meta property="og:type" content="article" />
     ) : (
       <meta property="og:type" content="website" />
     )}
 
+    {/* 文章专属社交元数据：article:* 协议（FB / LinkedIn / 微信等读取） */}
+    {setOGTypeArticle && articleMeta?.published && (
+      <meta property="article:published_time" content={articleMeta.published.toISOString()} />
+    )}
+    {setOGTypeArticle && articleMeta?.updated && (
+      <meta property="article:modified_time" content={articleMeta.updated.toISOString()} />
+    )}
+    {setOGTypeArticle && (articleMeta?.author || homeConfig.name) && (
+      <meta property="article:author" content={articleMeta?.author || homeConfig.name} />
+    )}
+    {setOGTypeArticle && articleMeta?.category && (
+      <meta property="article:section" content={articleMeta.category} />
+    )}
+    {setOGTypeArticle && articleMeta?.tags && articleMeta.tags.length > 0 && (
+      articleMeta.tags.map((tag) => <meta property="article:tag" content={tag.trim()} />)
+    )}
+
     <meta name="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={Astro.url} />
+    <meta property="twitter:url" content={canonicalUrl} />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description || siteConfig.description || pageTitle} />
-    {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={pageTitle} />
+    {/* 文章页 Twitter 卡片附加作者与阅读时间标签 */}
+    {setOGTypeArticle && (
+      <>
+        <meta name="twitter:label1" content={i18n(I18nKey.author)} />
+        <meta name="twitter:data1" content={articleMeta?.author || homeConfig.name} />
+      </>
+    )}
 
     <meta property="og:locale" content={siteLang} />
     <link rel="canonical" href={canonicalUrl} />
@@ -157,16 +225,17 @@ const siteLang = lang.replace("_", "-");
       }}
     >
       const stored = localStorage.getItem("theme");
-      // 如果没有存储过主题，使用配置的默认值（不写入 localStorage，让用户后续切换才持久化）
-      const theme = stored === "system"
+      // 没有存储值时也用配置默认值；"system"（不管来自存储还是默认）都要解析成系统偏好
+      const mode = stored || defaultMode;
+      const theme = mode === "system"
         ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-        : (stored || defaultMode);
+        : mode;
       const isDark = theme === "dark";
       if (isDark) document.documentElement.classList.add("dark");
       else document.documentElement.classList.remove("dark");
       document.documentElement.setAttribute("data-theme", isDark ? darkTheme : lightTheme);
-      // Persist resolved value if it was "system"
-      if (stored === "system") localStorage.setItem("theme", theme);
+      // 不写回解析结果：localStorage 要保留 "system" 这个模式本身，
+      // 否则下次打开就变成固定的 light/dark，设置面板也不会再显示「跟随系统」
 
       const hue = localStorage.getItem("hue") || configHue;
       document.documentElement.style.setProperty("--hue", hue);
@@ -204,15 +273,22 @@ const siteLang = lang.replace("_", "-");
     <PageLoader />
     <ConfigCarrier />
     <MusicManager />
-    <FloatingLyrics />
     <slot />
     {/* 全局持久化组件 — Swup 容器外，所有页面共享（CLAUDE.md 4.2） */}
+    <DynamicIsland />
+    <MusicPlayer />
     <FloatingDock />
     <MobileDock />
+    {/* Logo 资料卡面板：挂 body 末尾而非 #navbar 内——移动端 #navbar 整体
+        display:none 会连带隐藏所有后代，面板在其中永远无法显示 */}
+    <NavbarProfileCard />
     <div id="search-modal-root"></div>
     <PrivacyModal />
-    <UserAgreementModal />
     <FancyboxManager />
+    <CodeGroupManager />
+    <ToastStack />
+    <CopyNoticeManager />
+    <WikiLinkCardManager />
   </body>
 </html>
 
@@ -222,16 +298,18 @@ const siteLang = lang.replace("_", "-");
 </script>
 
 <script>
+  import I18nKey from "@/i18n/i18nKey";
+	import { i18n } from "@/i18n/translation-client";
   import {
     requestSearchModalToggle,
     SEARCH_MODAL_TOGGLE_EVENT,
   } from "@/utils/search-modal-controller";
 
   const SEARCH_PLACEHOLDERS = [
-    "搜索文章、标签、分类...",
-    "输入关键词开始搜索",
-    "试试搜索「Astro」或「Svelte」",
-    "按 ESC 关闭搜索面板",
+    i18n(I18nKey.searchPlaceholder1),
+    i18n(I18nKey.searchPlaceholder2),
+    i18n(I18nKey.searchPlaceholder3),
+    i18n(I18nKey.searchPlaceholder4),
   ];
 
   if (!window.__searchLoadersReady) {
@@ -273,184 +351,7 @@ const siteLang = lang.replace("_", "-");
 </script>
 
 <script>
-  import { initPageLoader } from "@/utils/page-loader-controller.js";
+	import { initLayout } from "@/utils/layout-init";
 
-  initPageLoader();
-</script>
-
-<script>
-	import { ArticleOutlineRailRuntime } from "@/utils/article-outline-controller";
-  import { pathsEqual } from "@/utils/url-utils";
-  import { expressiveCodeConfig, siteConfig } from "@/config";
-
-	if (!window.__articleOutlineRailRuntime) {
-		window.__articleOutlineRailRuntime = new ArticleOutlineRailRuntime();
-		window.__articleOutlineRailRuntime.start();
-	}
-
-  function initCustomScrollbar() {
-    const katexElements = document.querySelectorAll(
-      ".katex-display:not([data-scrollbar-initialized])"
-    ) as NodeListOf<HTMLElement>;
-    katexElements.forEach((element) => {
-      if (!element.parentNode) return;
-      const container = document.createElement("div");
-      container.className = "katex-display-container";
-      element.parentNode.insertBefore(container, element);
-      container.appendChild(element);
-      container.style.cssText = "overflow-x: auto;";
-      element.setAttribute("data-scrollbar-initialized", "true");
-    });
-  }
-
-  function initHorizontalOverflowContainers() {
-    const tables = document.querySelectorAll(
-      ".custom-md table:not([data-horizontal-scroll-ready])"
-    ) as NodeListOf<HTMLElement>;
-    tables.forEach((table) => {
-      if (table.parentElement?.classList.contains("horizontal-scroll-container")) {
-        table.dataset.horizontalScrollReady = "true";
-        return;
-      }
-      const container = document.createElement("div");
-      container.className = "horizontal-scroll-container";
-      table.parentNode?.insertBefore(container, table);
-      container.appendChild(table);
-      table.dataset.horizontalScrollReady = "true";
-    });
-  }
-
-  // 模块作用域存储 timeout ID，避免快速导航时竞态
-  let progressTimeout1: ReturnType<typeof setTimeout> | null = null;
-  let progressTimeout2: ReturnType<typeof setTimeout> | null = null;
-  let transitionTimeout: ReturnType<typeof setTimeout> | null = null;
-  let commentTimeout: ReturnType<typeof setTimeout> | null = null;
-
-  function clearAllTransitionTimeouts() {
-    if (progressTimeout1) { clearTimeout(progressTimeout1); progressTimeout1 = null; }
-    if (progressTimeout2) { clearTimeout(progressTimeout2); progressTimeout2 = null; }
-    if (transitionTimeout) { clearTimeout(transitionTimeout); transitionTimeout = null; }
-    if (commentTimeout) { clearTimeout(commentTimeout); commentTimeout = null; }
-  }
-
-  function scheduleContentOverflowEnhancements() {
-    requestAnimationFrame(() => {
-      initCustomScrollbar();
-      initHorizontalOverflowContainers();
-    });
-  }
-
-  const setup = async () => {
-    window.swup.hooks.on("link:click", (_visit: any, { el }: { el: HTMLAnchorElement }) => {
-      document.documentElement.style.setProperty("--content-delay", "0ms");
-      const targetHref = el.getAttribute("href") || "";
-      const targetPathname = (() => {
-        try {
-          return new URL(targetHref, window.location.href).pathname;
-        } catch {
-          return targetHref;
-        }
-      })();
-      const isSamePage = pathsEqual(targetPathname, window.location.pathname);
-      if (isSamePage) {
-        document.documentElement.classList.remove("is-page-transitioning");
-      } else {
-        document.documentElement.classList.add("is-page-transitioning");
-      }
-    });
-
-    window.swup.hooks.on("content:replace", () => {
-      scheduleContentOverflowEnhancements();
-    });
-
-    // 侧边栏组件在 Swup 容器之外，页面切换后需要手动更新显隐状态
-    function updateSidebarWidgetVisibility() {
-      const isPost = window.location.pathname.includes("/posts/");
-      document.querySelectorAll(".widget-hide-on-post").forEach((el) => {
-        el.classList.toggle("hidden", isPost);
-      });
-      document.querySelectorAll(".widget-hide-on-non-post").forEach((el) => {
-        el.classList.toggle("hidden", !isPost);
-      });
-    }
-
-    // content:replace 时 URL 已更新，立即同步侧边栏显隐
-    window.swup.hooks.on("content:replace", () => {
-      updateSidebarWidgetVisibility();
-    });
-
-    window.swup.hooks.on("visit:start", (visit: any) => {
-      clearAllTransitionTimeouts();
-      const targetUrl = visit?.to?.url || "";
-      const targetPathname = (() => {
-        try { return new URL(targetUrl, window.location.href).pathname; } catch { return targetUrl; }
-      })();
-      const isSamePage = pathsEqual(targetPathname, window.location.pathname);
-      if (!isSamePage) {
-        document.documentElement.classList.add("is-page-transitioning");
-      }
-
-      const progressBar = document.getElementById("progress-bar");
-      if (progressBar) {
-        progressBar.classList.remove("finishing", "done");
-        void progressBar.offsetWidth;
-        progressBar.classList.add("loading");
-      }
-      const shouldUseSmoothScroll = window.innerWidth >= 768;
-      if (shouldUseSmoothScroll) window.scrollTo({ top: 0, behavior: "auto" });
-    });
-
-    window.swup.hooks.on("page:view", () => {
-      const storedTheme = localStorage.getItem("theme") || siteConfig.themeColor.defaultMode || "light";
-      const isDark = storedTheme === "dark";
-      const expectedTheme = isDark ? expressiveCodeConfig.darkTheme : expressiveCodeConfig.lightTheme;
-      const currentTheme = document.documentElement.getAttribute("data-theme");
-      if (currentTheme !== expectedTheme) {
-        document.documentElement.setAttribute("data-theme", expectedTheme);
-      }
-      updateSidebarWidgetVisibility();
-      commentTimeout = setTimeout(() => {
-        if (document.getElementById("tcomment")) {
-          document.dispatchEvent(new CustomEvent("firefly:page:loaded", {
-            detail: { path: window.location.pathname, timestamp: Date.now() },
-          }));
-        }
-      }, 300);
-    });
-
-    window.swup.hooks.on("visit:end", () => {
-      const progressBar = document.getElementById("progress-bar");
-      if (progressBar) {
-        progressBar.classList.remove("loading");
-        progressBar.classList.add("finishing");
-        progressTimeout1 = setTimeout(() => {
-          progressBar.classList.remove("finishing");
-          progressBar.classList.add("done");
-          progressTimeout2 = setTimeout(() => progressBar.classList.remove("done"), 300);
-        }, 200);
-      }
-
-      transitionTimeout = setTimeout(() => {
-        document.documentElement.classList.remove("is-page-transitioning");
-        // 重置 TOC 内部导航标记
-        (window as any).tocInternalNavigation = false;
-      }, 400);
-    });
-  };
-
-  if (window?.swup?.hooks) setup();
-  else document.addEventListener("swup:enable", setup);
-
-  document.addEventListener("astro:page-load", scheduleContentOverflowEnhancements);
-  document.addEventListener("password:decrypted", () => {
-    setTimeout(scheduleContentOverflowEnhancements, 200);
-  });
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      scheduleContentOverflowEnhancements();
-    });
-  } else {
-    scheduleContentOverflowEnhancements();
-  }
+	initLayout();
 </script>

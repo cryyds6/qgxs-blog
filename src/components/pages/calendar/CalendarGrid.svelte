@@ -2,7 +2,7 @@
 import { onDestroy, onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18n } from "@/i18n/translation-client";
 import type { BirthdayItem, ScheduleItem } from "@/types/config";
 import {
 	bucketize,
@@ -158,6 +158,15 @@ const cells = $derived.by<Cell[]>(() => {
 	return out;
 });
 
+// 按行切分（6 行 × 7 列），供 role="grid"/"row" 语义使用
+const rows = $derived.by<Cell[][]>(() => {
+	const out: Cell[][] = [];
+	for (let i = 0; i < cells.length; i += 7) {
+		out.push(cells.slice(i, i + 7));
+	}
+	return out;
+});
+
 // 标题（年月）
 const headerLabel = $derived(
 	`${displayYear}${i18n(I18nKey.year)} ${monthNames[displayMonth]}`,
@@ -264,6 +273,15 @@ function uniqueDots(events: CalendarEvent[]): EventType[] {
 	}
 	return out;
 }
+
+// 事件类型名 + 该类型下的事件标题，用于圆点/胶囊的无障碍名称
+function eventTypeLabel(events: CalendarEvent[], type: EventType): string {
+	const titles = events
+		.filter((e) => e.type === type)
+		.map((e) => e.title)
+		.join("、");
+	return `${i18n(eventTypeMeta[type].labelKey)}：${titles}`;
+}
 </script>
 
 <section class="calendar-grid-wrap">
@@ -273,7 +291,7 @@ function uniqueDots(events: CalendarEvent[]): EventType[] {
 			type="button"
 			class="nav-btn"
 			onclick={prevMonth}
-			aria-label="Previous month"
+			aria-label={i18n(I18nKey.calendarPrevMonth)}
 		>
 			<Icon icon="material-symbols:chevron-left" />
 		</button>
@@ -298,71 +316,86 @@ function uniqueDots(events: CalendarEvent[]): EventType[] {
 				type="button"
 				class="nav-btn"
 				onclick={nextMonth}
-				aria-label="Next month"
+				aria-label={i18n(I18nKey.calendarNextMonth)}
 			>
 				<Icon icon="material-symbols:chevron-right" />
 			</button>
 		</div>
 	</div>
 
-	<!-- 星期标题 -->
-	<div class="weekday-row">
-		{#each weekDays as wd, i (wd + i)}
-			<div
-				class="text-center text-xs font-medium uppercase tracking-wide py-2 {i === 0 || i === 6 ? 'text-neutral-400 dark:text-neutral-500' : 'text-neutral-500 dark:text-neutral-400'}"
-			>
-				{wd}
+	<!-- 星期标题 + 6×7 网格（role=grid 语义） -->
+	<div class="calendar-table" role="grid" aria-label={headerLabel}>
+		<div class="weekday-row" role="row">
+			{#each weekDays as wd, i (wd + i)}
+				<div
+					role="columnheader"
+					class="text-center text-xs font-medium uppercase tracking-wide py-2 {i === 0 || i === 6 ? 'text-neutral-400 dark:text-neutral-500' : 'text-neutral-500 dark:text-neutral-400'}"
+				>
+					{wd}
+				</div>
+			{/each}
+		</div>
+
+		{#each rows as row, ri (ri)}
+			<div class="cells-row" role="row">
+				{#each row as cell (cell.key)}
+					{@const isSelected = cell.dateKey === selectedDateKey}
+					<button
+						type="button"
+						role="gridcell"
+						class="day-cell"
+						class:is-current={cell.isCurrentMonth}
+						class:is-other={!cell.isCurrentMonth}
+						class:is-today={cell.isToday}
+						class:is-selected={isSelected}
+						aria-selected={isSelected}
+						aria-current={cell.isToday ? "date" : undefined}
+						onclick={() => selectCell(cell)}
+					>
+						<!-- 日期 + 农历 -->
+						<div class="cell-header">
+							<span class="day-num">{cell.day}</span>
+							{#if cell.lunarStr}
+								<span class="lunar-num">{cell.lunarStr}</span>
+							{/if}
+						</div>
+
+						<!-- 事件胶囊（桌面/平板） -->
+						<div class="cell-events">
+							{#each visibleEvents(cell.events) as ev (ev.title + ev.type)}
+								{@const meta = eventTypeMeta[ev.type]}
+								<div
+									class="event-chip {meta.chipClass}"
+									title={`${i18n(meta.labelKey)}：${ev.title}`}
+								>
+									<span class="chip-bar {meta.barClass}"></span>
+									<span class="chip-title truncate">{ev.title}</span>
+								</div>
+							{/each}
+							{#if overflowCount(cell.events) > 0}
+								<div class="more-chip">
+									+{overflowCount(cell.events)} {i18n(I18nKey.calendarMore)}
+								</div>
+							{/if}
+						</div>
+
+						<!-- 事件圆点（仅移动端）：颜色之外补充类型/标题语义 -->
+						{#if cell.events.length > 0}
+							<div class="cell-dots">
+								{#each uniqueDots(cell.events) as t (t)}
+									{@const meta = eventTypeMeta[t]}
+									<span
+										class="dot {meta.dotClass}"
+										role="img"
+										title={eventTypeLabel(cell.events, t)}
+										aria-label={eventTypeLabel(cell.events, t)}
+									></span>
+								{/each}
+							</div>
+						{/if}
+					</button>
+				{/each}
 			</div>
-		{/each}
-	</div>
-
-	<!-- 6×7 网格 -->
-	<div class="cells-grid">
-		{#each cells as cell (cell.key)}
-			{@const isSelected = cell.dateKey === selectedDateKey}
-			<button
-				type="button"
-				class="day-cell"
-				class:is-current={cell.isCurrentMonth}
-				class:is-other={!cell.isCurrentMonth}
-				class:is-today={cell.isToday}
-				class:is-selected={isSelected}
-				onclick={() => selectCell(cell)}
-			>
-				<!-- 日期 + 农历 -->
-				<div class="cell-header">
-					<span class="day-num">{cell.day}</span>
-					{#if cell.lunarStr}
-						<span class="lunar-num">{cell.lunarStr}</span>
-					{/if}
-				</div>
-
-				<!-- 事件胶囊（桌面/平板） -->
-				<div class="cell-events">
-					{#each visibleEvents(cell.events) as ev (ev.title + ev.type)}
-						{@const meta = eventTypeMeta[ev.type]}
-						<div class="event-chip {meta.chipClass}">
-							<span class="chip-bar {meta.barClass}"></span>
-							<span class="chip-title truncate">{ev.title}</span>
-						</div>
-					{/each}
-					{#if overflowCount(cell.events) > 0}
-						<div class="more-chip">
-							+{overflowCount(cell.events)} {i18n(I18nKey.calendarMore)}
-						</div>
-					{/if}
-				</div>
-
-				<!-- 事件圆点（仅移动端） -->
-				{#if cell.events.length > 0}
-					<div class="cell-dots">
-						{#each uniqueDots(cell.events) as t (t)}
-							{@const meta = eventTypeMeta[t]}
-							<span class="dot {meta.dotClass}"></span>
-						{/each}
-					</div>
-				{/if}
-			</button>
 		{/each}
 	</div>
 </section>

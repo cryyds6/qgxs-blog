@@ -10,7 +10,13 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 function isAllowedRandomCoverApi(url: URL): boolean {
 	return coverImageConfig.randomCoverImage.apis.some((api) => {
-		const configuredUrl = new URL(api);
+		let configuredUrl: URL;
+		try {
+			configuredUrl = new URL(api);
+		} catch {
+			// 本地图池是相对路径，不需要也不允许走代理
+			return false;
+		}
 		return (
 			url.protocol === configuredUrl.protocol &&
 			url.hostname === configuredUrl.hostname &&

@@ -5,7 +5,6 @@
 export type {
 	AnnouncementConfig,
 	AnnouncementItem,
-	BirthdayItem,
 	CalendarConfig,
 	CollectionApiGroup,
 	CollectionApiItem,
@@ -23,29 +22,27 @@ export type {
 	GalleryConfig,
 	GuestbookAnnouncementItem,
 	GuestbookConfig,
-	HolidayItem,
+	HomeBlindsConfig,
+	HomeBlindsSceneItem,
 	HomeConfig,
-	HomeDisplayLayerConfig,
-	HomePortfolioShutterConfig,
-	HomePortfolioShutterInterlude,
-	HomePortfolioShutterPanel,
 	LicenseConfig,
+	LlmsConfig,
 	MusicPlayerConfig,
 	NavBarConfig,
 	PlantUMLConfig,
-	ScheduleItem,
-	SidebarLayoutConfig,
 	SiteConfig,
 	SolarOrLunarDate,
 	SponsorConfig,
 	SponsorItem,
 	SponsorMethod,
-	WidgetComponentConfig,
-	WidgetComponentType,
 } from "../types/config";
+export type {
+	MermaidConfig,
+	MermaidThemeName,
+} from "../types/mermaidConfig";
 // 核心配置
 export { announcementConfig } from "./announcementConfig"; // 公告配置
-export { calendarConfig } from "./calendarConfig"; // 日历配置
+export { calendarConfig } from "./calendarConfig"; // 日历页面配置（qgxs 独有）
 export { collectionsApiConfig } from "./collectionsApiConfig"; // 收藏API配置
 // 功能配置
 export { commentConfig } from "./commentConfig"; // 评论系统配置
@@ -58,12 +55,14 @@ export { galleryConfig } from "./galleryConfig"; // 相册配置
 export { guestbookConfig } from "./guestbookConfig"; // 留言板配置
 export { homeConfig } from "./homeConfig"; // 首页与用户资料配置
 export { licenseConfig } from "./licenseConfig"; // 许可证配置
+export { llmsConfig } from "./llmsConfig"; // llms.txt 机器入口配置
+export { mermaidConfig } from "./mermaidConfig"; // Mermaid 图表配置
 // 组件配置
 export { musicPlayerConfig } from "./musicConfig"; // 音乐播放器配置
 export { navBarConfig } from "./navBarConfig"; // 导航栏配置
 export { live2dModelConfig, spineModelConfig } from "./pioConfig"; // 看板娘配置
 export { plantumlConfig } from "./plantumlConfig"; // PlantUML 图表配置
+export { sidebarLayoutConfig } from "./sidebarConfig"; // 旧版侧栏布局配置（qgxs 保留组件引用）
 // 布局配置
-export { sidebarLayoutConfig } from "./sidebarConfig"; // 侧边栏布局配置
 export { siteConfig } from "./siteConfig"; // 站点基础配置
 export { sponsorConfig } from "./sponsorConfig"; // 赞助配置

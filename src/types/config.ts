@@ -11,6 +11,12 @@ export type SiteConfig = {
 	description?: string; // 网站描述，用于生成 <meta name="description">
 	keywords?: string[]; // 站点关键词，用于生成 <meta name="keywords">
 
+	// 头像配置：owner=站长，bot=AI bot；支持 public 绝对路径与远程 URL
+	avatar: {
+		owner: string;
+		bot: string;
+	};
+
 	lang: "en" | "zh_CN" | "zh_TW" | "ja" | "ru";
 
 	themeColor: {
@@ -43,7 +49,13 @@ export type SiteConfig = {
 	};
 
 	generateOgImages: boolean;
-	defaultOgImage?: string;
+	defaultOgImage: string;
+
+	// 页面加载动效配置
+	pageLoader: {
+		enabled: boolean; // 是否启用首页全屏加载动效（仅桌面端）
+	};
+
 	favicon: Array<{
 		src: string;
 		theme?: "light" | "dark";
@@ -63,7 +75,7 @@ export type SiteConfig = {
 
 	showLastModified: boolean; // 控制"上次编辑"卡片显示的开关
 	outdatedThreshold?: number; // 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
-	sharePoster?: boolean; // 是否显示分享海报按钮
+	postShare?: boolean; // 是否显示文章顶部的分享按钮行
 
 	// 页面开关配置
 	pages: {
@@ -72,26 +84,11 @@ export type SiteConfig = {
 		guestbook: boolean; // 留言板页面开关
 		gallery: boolean; // 相册页面开关
 		collections: boolean; // 收藏API页面开关
-		calendar: boolean; // 日历页面开关
-	};
-
-	// 分类导航栏开关
-	categoryBar?: boolean;
-
-	// 文章列表布局配置
-	postListLayout: {
-		defaultMode: "list" | "grid"; // 默认布局模式：list=列表模式，grid=网格模式
-		mobileDefaultMode?: "list" | "grid"; // 移动端默认布局模式（视口宽度<780px时使用），不设置则跟随 defaultMode
-		showTags: boolean; // 是否在文章列表中显示标签
-		descriptionLines?: number; // 文章简介显示行数，0 表示不截断，默认 2
-		allowSwitch: boolean; // 是否允许用户切换布局
-		grid: {
-			// 网格布局配置，仅在 defaultMode 为 "grid" 或允许切换布局时生效
-			// 是否开启瀑布流布局
-			masonry: boolean;
-			// 网格模式卡片最小宽度(px)，浏览器根据容器宽度自动计算列数，默认 320
-			columnWidth?: number;
-		};
+		calendar: boolean; // 日历页面开关（qgxs 独有页面）
+		postList: boolean; // 文档页面开关（/list/ 文章列表）
+		archive: boolean; // 归档页面开关
+		about: boolean; // 关于页面开关
+		categories: boolean; // 图谱页面开关（/categories/，导航栏显示为「图谱」）
 	};
 
 	// 分页配置
@@ -107,7 +104,9 @@ export type SiteConfig = {
 			websiteId?: string; // Umami Website ID
 			shareId?: string; // Umami 分享页 ID，用于客户端直接获取统计
 			scriptUrl?: string; // Umami JS地址，支持使用自建
-			statsApiUrl?: string; // 统计 API 基础地址；默认取 scriptUrl 的 origin，部署在子路径时需显式指定（如 https://cloud.umami.is/analytics/us）
+			pageviews?: {
+				enabled?: boolean; // 是否使用 Umami 在文章详情和列表中展示页面浏览量
+			};
 			trackOutboundLinks?: boolean; // 是否追踪出站链接点击事件，默认 true
 			collectWebVitals?: boolean; // 是否自动收集访客浏览器核心网页指标，默认 false
 			relpays?: {
@@ -128,21 +127,9 @@ export type SiteConfig = {
 		};
 	};
 
-	// 上下班时间配置（24小时制），用于首页头像涟漪动效和状态按钮
-	workHours?: {
-		start: number; // 上班时间，例如 9 表示 9:00
-		end: number; // 下班时间，例如 18 表示 18:00
-		// 工作日范围，0=周日 1=周一 ... 6=周六，默认 [1,2,3,4,5]（周一到周五）
-		workDays?: number[];
-	};
-
 	// 归档统计配置
 	archiveStats?: {
 		annualPostGoal: number; // 年度文章目标
-		github?: {
-			enabled: boolean; // 是否启用 GitHub 贡献统计
-			username: string; // GitHub 用户名，为空则不渲染
-		};
 	};
 
 	// 图片优化配置
@@ -169,6 +156,28 @@ export type SiteConfig = {
 	};
 };
 
+export type LlmsConfig = {
+	author: {
+		heading: string;
+		description: string;
+	};
+	machineEntrypoints: {
+		heading: string;
+		items: Array<{
+			label: string;
+			path: string;
+		}>;
+	};
+	featuredPosts: {
+		heading: string;
+		limit: number;
+	};
+	usage: {
+		heading: string;
+		description: string;
+	};
+};
+
 export type Favicon = {
 	src: string;
 	theme?: "light" | "dark";
@@ -186,20 +195,18 @@ export enum LinkPreset {
 	Gallery = 7,
 	Collections = 8,
 	Stats = 9,
-	Calendar = 10,
-	Categories = 11,
-	Tags = 12,
-	PostList = 13,
-	Feibichi = 14,
-	ContactMe = 15,
-	QQGroup = 16,
-	NavPosts = 17,
-	NavMy = 18,
-	Music = 19,
-	Memorial = 20,
-	ImageBed = 21,
-	Monitoring = 22,
-	SBTI = 23,
+	Categories = 10,
+	Tags = 11,
+	PostList = 12,
+	ContactMe = 14,
+	QQGroup = 15,
+	NavPosts = 16,
+	NavMy = 17,
+	NavLinks = 19,
+
+	// qgxs 独有页面
+	Calendar = 20,
+	Music = 21,
 }
 
 export type NavBarLink = {
@@ -208,137 +215,176 @@ export type NavBarLink = {
 	external?: boolean;
 	icon?: string; // 菜单项图标
 	action?: string; // 可选：点击时触发的自定义事件名（不跳转页面）
+	activePathPrefixes?: string[]; // 额外激活路径前缀，用于聚合不直接对应菜单链接的页面
 	children?: (NavBarLink | LinkPreset)[]; // 支持子菜单，可以是NavBarLink或LinkPreset
+};
+
+export type PersonalSite = {
+	name: string; // 站点名称
+	url: string; // 站点地址（外链原样使用，不走 url()）
+	icon?: string; // 站点图标 URL，缺位或加载失败时回退站点名首字符
 };
 
 export type NavBarConfig = {
 	links: (NavBarLink | LinkPreset)[];
+	// Logo 资料卡底部站点面板里展开的站点列表
+	personalSites: PersonalSite[];
 };
 
-export type HomePortfolioShutterPanel = {
+export type HomeBlindsSceneItem = {
+	/** 明信片左下角的标题，显示在完整日期上方 */
 	title: string;
-	english: string;
+	/** 明信片底部的介绍文案 */
 	description: string;
 	image: string;
-	alt?: string;
-};
-
-export type HomePortfolioShutterInterlude = {
-	/** 前景大图（仅显示上半部分） */
-	foreground: string;
-	/** 背景左侧滑入长条（从左向右） */
-	stripLeft: string;
-	/** 背景右侧滑入长条（从右向左） */
-	stripRight: string;
-	/** 中景左侧文字（人物左侧） */
-	copyLeft: string;
-	/** 中景右侧文字（人物右侧） */
-	copyRight: string;
-};
-
-export type HomePortfolioShutterFinalImage = {
-	/** 中景图（首层渐入，代替原 utl.webp） */
-	midgroundImage: string;
-	/** 后景视频（中景完全显现后渐入，最底层，静音循环） */
-	backgroundVideo: string;
-	/** 前景人物图（与后景同时渐入，最前层，不裁剪） */
-	foregroundImage: string;
 	alt: string;
+	/** 标题下方的完整日期，如 "2026 / 03 / 14"；留空则只显示标题 */
+	date?: string;
 };
 
-export type HomePortfolioShutterConfig = {
-	enabled: boolean;
-	kicker: string;
+/**
+ * 揭示层（blinds 第一层）的入场标题。
+ * 节奏：两半长条自中心小方块边放大边滑向两侧，到竖线处停住，
+ * 露出「背面」的标题与圆心准星 → 长条原地缩放消失、中央刻度环放大转正、
+ * 中缝横线往两侧摊开 → 两侧竖线纵向长出 → 标题上移，第二层祝福语逐字翻入并循环。
+ */
+export type HomeBlindsHeadlineConfig = {
+	/** 标题文案，单行显示（参考版式为 4 字） */
 	title: string;
-	description: string;
-	scrollDistance: number;
-	finalImage: HomePortfolioShutterFinalImage;
-	panels: HomePortfolioShutterPanel[];
-	/** 5 张长条图之后的插入动画段：三层布局（背景长条 / 中景文字 / 前景大图） */
-	interlude: HomePortfolioShutterInterlude;
+	/** 标题上移后循环播放的祝福语，每条单行显示（参考版式为 5 字） */
+	messages: string[];
+	/** 长条揭示到刻度环就位的入场总时长（秒），默认 0.5 */
+	enterDuration?: number;
+	/** 单条祝福语的停留时长（秒），默认 2.6 */
+	messageHold?: number;
+	/** 祝福语换一条的总时长（秒，含逐字延迟的尾巴），默认 0.75 */
+	messageFlipDuration?: number;
 };
 
-export type HomeDisplayLayerConfig = {
-	/** 是否启用展示层（移动端与 prefers-reduced-motion 下始终隐藏） */
-	enabled: boolean;
-	/** 左侧垂直大字 */
-	kicker: string;
-	/** 中间垂直主标题（建议英文，纵向显示） */
-	title: string;
-	/** 右侧英文长句，作为副释义 */
-	description: string;
-	/** pin 滚动距离（px），最终值取该值与「最小视口倍数」中的较大者 */
-	scrollDistance: number;
-	/** 柱子最终宽度（初始垂直线水平扩展到该宽度后停留） */
-	pillarFinalWidth: string;
-	/** 底部发射图（水平居中、垂直底部），线条从其上方往上延展，柱子扩展后覆盖它 */
-	emitterImage?: string;
-};
-
-/** galgame 对话框：单句台词 */
-export type HeroDialogueLine = {
-	/** 说话者：host=站长 / visitor=访客(你)，默认 host。左上角名牌随之切换 */
-	speaker?: "host" | "visitor";
-	/** 台词文本（逐字打字机播放） */
+/**
+ * 留言墙的一条气泡：每轮不放回，weight 越大越优先出场，缺省为 1。
+ * 气泡只出文字，不带图。
+ */
+export type HomeBlindsBubbleMessage = {
+	/** 气泡文字 */
 	text: string;
+	weight?: number;
 };
 
-/** galgame 对话框：话题（点击进入其逐句台词） */
-export type HeroDialogueTopic = {
-	/** 话题菜单标题，如「关于我」 */
-	title: string;
-	/** 该话题的逐句台词 */
-	lines: HeroDialogueLine[];
+/** 一条跑马灯胶带：斜着横贯影像层，文字沿着胶带循环滚动 */
+export type HomeBlindsMarqueeTape = {
+	/** 胶带上循环滚动的文字（会重复铺满整条胶带） */
+	text: string;
+	/** 倾斜角度（度，正值顺时针） */
+	angle: number;
+	/** 纵向落位（占影像层高度的百分比，指胶带中心线） */
+	top: number;
+	/** 横向落位（占影像层宽度的百分比，指胶带中心点） */
+	centerX: number;
+	/** 胶带厚度（px），文字大小随之等比缩放 */
+	thickness: number;
+	/** 基础滚动速度（px/s），恒定匀速，横滑时叠加加速 */
+	speed: number;
 };
 
-/** 首页 Hero galgame 对话框配置（写死暗黑主题，config 驱动内容） */
-export type HeroDialogueConfig = {
-	/** 是否启用对话框；关闭则 Hero 不渲染对话框 */
-	enabled?: boolean;
-	/** 说话者名称 */
-	speakers?: {
-		host?: string; // 站长名，如「哈基墩」
-		visitor?: string; // 访客名，如「访客」
+/** 背景跑马灯配置：胶带条数可自由增减 */
+export type HomeBlindsMarqueeConfig = {
+	tapes: HomeBlindsMarqueeTape[];
+};
+
+export type HomeBlindsConfig = {
+	/** 是否启用桌面端首页双层影像交互 */
+	enabled: boolean;
+	reveal: {
+		/** 背景图（首屏揭示层与首幕画面共用），揭示层内带视差位移 */
+		backgroundImage: string;
+		/** 长条横移揭示的入场标题与循环祝福语 */
+		headline: HomeBlindsHeadlineConfig;
 	};
-	/** 默认展示的简介台词，逐句播放；末句后可打开话题菜单 */
-	intro: HeroDialogueLine[];
-	/** 话题列表；点击某话题进入其逐句台词，末句后返回菜单 */
-	topics: HeroDialogueTopic[];
-	/** 话题菜单提示语，默认「想聊点什么？」 */
-	menuTitle?: string;
-	/** 打字机速度（毫秒/字），默认 45 */
-	typingSpeed?: number;
-	/** 自动播放时每句停留时间（毫秒），默认 1600 */
-	autoDelay?: number;
+	scenes: {
+		/** 横向影像层固定滚动距离，越小则横移越快 */
+		scrollDistance: number;
+		/** 背景跑马灯胶带：三条斜带各自匀速跑，文字写在每条里 */
+		marquee: HomeBlindsMarqueeConfig;
+		/** 影像层身后留言墙的气泡文案，可自由增减条数 */
+		bubbleMessages: HomeBlindsBubbleMessage[];
+		/** 从评论区捞一条真实留言混进气泡池（目前只有 Waline 支持） */
+		commentBubble: {
+			/** 是否开启。评论系统没开、或开的不是 Waline 时一次请求都不会发 */
+			enabled: boolean;
+			/** 捞回来的那条的权重，与写死的那些一起参与加权随机 */
+			weight: number;
+		};
+		/** 由揭示层背景合成的首幕文案（序幕） */
+		composite: Omit<HomeBlindsSceneItem, "image" | "alt"> & { alt: string };
+		/** 后续画面，运行时最多读取前 4 张 */
+		items: HomeBlindsSceneItem[];
+		/** 底部图片列表：限制单张尺寸、底边对齐；每张独立往返与拖拽，显示全部图片 */
+		standImages: string[];
+	};
+};
+
+/** 首页左下角角色的想法气泡：点击角色逐句弹出，末句后从头循环 */
+export type HeroDialogueConfig = {
+	/** 是否启用；关闭则不渲染角色与气泡 */
+	enabled?: boolean;
+	/** 气泡台词，按顺序弹出 */
+	lines: string[];
+};
+
+export type HeroMosaicConfig = {
+	rows: number;
+	columns: number;
+	seed: number;
+	scrub: number;
+	desktopScrollDistance: number;
+	/** 对话框完成后保留的固定滚动距离。 */
+	desktopDialogueTailDistance: number;
+	desktopMinViewports: number;
+	/** 第二层全部出现后继续固定 Hero 的时间线长度，用于交互驻留。 */
+	interactionHold: number;
+};
+
+export type HeroStickerConfig = {
+	image: string;
+	alt: string;
+	/** 按下与松开的音效，留空则不出声 */
+	sounds: {
+		press: string;
+		loosen: string;
+	};
 };
 
 export type HomeConfig = {
-	avatar?: string;
-	avatarOnWork?: string;
-	avatarOffWork?: string;
+	/** 资料卡横幅图；留空则用站长头像模糊放大兜底。支持 public 绝对路径与远程 URL */
+	avatarBanner?: string;
 	name: string;
 	displayName?: string; // 首页展示名字（如 MmMing）
-	nameBadge?: string; // 名字旁边的徽章（如 QQ 号）
 	occupation?: string; // 职业/身份标签（如 后端开发 / 技术博主）
 	bio?: string | string[];
 	hero: {
-		backgroundImage: string;
-		backgroundImageMobile?: string;
-		characterImage?: string;
-		speechAccentImage: string;
-		speech?: {
-			text: string;
-			english: string;
+		mosaic: HeroMosaicConfig;
+		/** 第二屏「订阅与联系」的缩略态平台名，对应 links 中的 name。 */
+		contact?: { platform: string };
+		sticker: HeroStickerConfig;
+		/** 拼合完成后的照片态：居中微倾后左移，右侧介绍卡片 + 下方滑入叠加图 */
+		photo: {
+			/** 拼合照片态的主图；author 为右上角作者标牌，留空不显示 */
+			main: { image: string; author?: string };
+			/** 落位后从下方滑入、叠在照片下缘的第二张图；image 留空不显示 */
+			overlay?: { image: string; author?: string };
+			intro?: {
+				/** 站点方向 */
+				direction: string;
+				/** 个人爱好 */
+				hobby: string;
+				/** 站点 bio */
+				bio: string;
+			};
 		};
-		/** galgame 对话框（写死暗黑主题）。配置后替代底部简介气泡 */
+		/** 左下角角色的想法气泡 */
 		dialogue?: HeroDialogueConfig;
-		rightPanel?: {
-			pill: string;
-			title: string;
-			diamond: string;
-			microText: string;
-		};
-		/** 玻璃雨珠 + 撞击水花动效（仅桌面端、尊重 reduced-motion） */
+		/** 桌面照片态的玻璃雨珠与水花。 */
 		rain?: {
 			enabled?: boolean;
 			/** 雨量强度，0–1，默认 0.6（克制） */
@@ -347,25 +393,14 @@ export type HomeConfig = {
 			color?: string;
 		};
 	};
-	dataLayer: {
-		visitImage: string;
-		archiveImage: string;
-		contactImage: string;
-		skillsImage: string;
-	};
-	/** 展示层：垂直线 → 长柱 → 字体显隐 → 柱子扩全屏，衔接百叶窗 */
-	displayLayer: HomeDisplayLayerConfig;
-	portfolioShutter: HomePortfolioShutterConfig;
-	skills?: {
-		name: string;
-		icon?: string;
-		group?: string;
-	}[];
+	/** 桌面端首页揭示层与横向明信片层 */
+	homeBlinds: HomeBlindsConfig;
 	links: {
 		name: string;
 		url: string;
 		icon: string;
-		showName?: boolean;
+		/** 品牌色，用于首页「订阅与联系」的图标染色；留空则回退到主题强调色 */
+		color?: string;
 	}[];
 };
 
@@ -436,25 +471,7 @@ export type LIGHT_DARK_MODE =
 	| typeof DARK_MODE
 	| typeof SYSTEM_MODE;
 
-export type BlogPostData = {
-	body: string;
-	title: string;
-	published: Date;
-	description: string;
-	tags: string[];
-	draft?: boolean;
-	image?: string;
-	category?: string;
-	pinned?: boolean;
-	prevTitle?: string;
-	prevSlug?: string;
-	nextTitle?: string;
-	nextSlug?: string;
-};
-
 export type ExpressiveCodeConfig = {
-	/** @deprecated 使用 darkTheme 和 lightTheme 代替 */
-	theme?: string;
 	/** 暗色主题名称（用于暗色模式） */
 	darkTheme: string;
 	/** 亮色主题名称（用于亮色模式） */
@@ -503,11 +520,10 @@ export type AnnouncementItem = {
 };
 
 export type AnnouncementConfig = {
-	// enable属性已移除，现在通过sidebarLayoutConfig统一控制
 	title?: string; // 公告栏标题
 	items: AnnouncementItem[]; // 公告列表
-	icon?: string; // 公告栏图标
-	closable?: boolean; // 是否可关闭
+	// 是否允许访客关闭公告（qgxs 旧版侧栏组件仍读取，可选）
+	closable?: boolean;
 };
 
 export type GuestbookAnnouncementItem = {
@@ -586,82 +602,6 @@ export type CoverImageConfig = {
 	};
 };
 
-// 组件配置类型定义
-export type WidgetComponentType =
-	| "profile"
-	| "announcement"
-	| "categories"
-	| "tags"
-	| "sidebarToc"
-	| "advertisement"
-	| "stats"
-	| "calendar"
-	| "music";
-
-export type WidgetComponentConfig = {
-	type: WidgetComponentType; // 组件类型
-	enable: boolean; // 是否启用该组件
-	position: "top" | "sticky"; // 组件位置：top=固定在顶部，sticky=粘性定位（可滚动）
-	configId?: string; // 配置ID，用于广告组件指定使用哪个配置
-	showOnPostPage?: boolean; // 是否在文章详情页显示
-	showOnNonPostPage?: boolean; // 是否在非文章详情页显示
-	responsive?: {
-		hidden?: ("mobile" | "tablet" | "desktop")[]; // 在指定设备上隐藏
-		collapseThreshold?: number; // 折叠阈值
-	};
-	customProps?: Record<string, unknown>; // 自定义属性，用于扩展组件功能
-};
-
-export type MobileBottomComponentConfig = {
-	type: WidgetComponentType; // 组件类型
-	enable: boolean; // 是否启用该组件
-	configId?: string; // 配置ID，用于广告组件指定使用哪个配置
-	showOnPostPage?: boolean; // 是否在文章详情页显示
-	showOnNonPostPage?: boolean; // 是否在非文章详情页显示
-	responsive?: {
-		hidden?: ("mobile" | "tablet" | "desktop")[]; // 在指定设备上隐藏
-		collapseThreshold?: number; // 折叠阈值
-	};
-	customProps?: Record<string, unknown>; // 自定义属性，用于扩展组件功能
-};
-
-export type SidebarLayoutConfig = {
-	enable: boolean; // 是否启用侧边栏
-	position: "left" | "right" | "both"; // 侧边栏位置：左侧、右侧或双侧
-	tabletSidebar?: "left" | "right"; // 平板端(769-1279px)显示哪侧侧边栏，仅position为both时生效，默认left
-	showBothSidebarsOnPostPage?: boolean; // 当position为left或right时，是否在文章详情页显示双侧边栏
-	leftComponents: WidgetComponentConfig[]; // 左侧边栏组件配置列表
-	rightComponents: WidgetComponentConfig[]; // 右侧边栏组件配置列表
-	mobileBottomComponents: MobileBottomComponentConfig[]; // 移动端底部组件配置列表（<768px显示）
-};
-
-export type SakuraConfig = {
-	enable: boolean; // 是否启用樱花特效
-	sakuraNum: number; // 樱花数量，默认21
-	limitTimes: number; // 樱花越界限制次数，-1为无限循环
-	size: {
-		min: number; // 樱花最小尺寸倍数
-		max: number; // 樱花最大尺寸倍数
-	};
-	opacity: {
-		min: number; // 樱花最小不透明度
-		max: number; // 樱花最大不透明度
-	};
-	speed: {
-		horizontal: {
-			min: number; // 水平移动速度最小值
-			max: number; // 水平移动速度最大值
-		};
-		vertical: {
-			min: number; // 垂直移动速度最小值
-			max: number; // 垂直移动速度最大值
-		};
-		rotation: number; // 旋转速度
-		fadeSpeed: number; // 消失速度，不应大于最小不透明度
-	};
-	zIndex: number; // 层级，确保樱花在合适的层级显示
-};
-
 // Spine 看板娘配置
 export type SpineModelConfig = {
 	enable: boolean; // 是否启用 Spine 看板娘
@@ -718,7 +658,31 @@ export type Live2DModelConfig = {
 		// motions 和 expressions 将从模型 JSON 文件中自动读取
 		clickMessages?: string[]; // 点击时随机显示的文字消息
 		messageDisplayTime?: number; // 文字显示时间（毫秒），默认3000
+		idleMotionGroup?: string; // 待机时循环播放的动作组，默认"Idle"
+		idleIntervalMin?: number; // 待机动作间隔下限（毫秒），默认15000
+		idleIntervalMax?: number; // 待机动作间隔上限（毫秒），默认30000
+		defaultMotionGroup?: string; // 面板未选择时的默认动作组，默认"TapShort"
+		/**
+		 * 鼠标划过模型时眼睛和头部跟随，默认true。
+		 * 关掉就完全不跟随 —— 这个库把「跟随」和「点击命中检测」都挂在
+		 * autoInteract 上，没法只关其中一个（unregisterInteraction 会在每帧
+		 * 渲染时被重新调用，关不住），所以关掉时命中检测也会一并停用。
+		 * 本模型没有 HitAreas，命中检测本来就无效，点击走的是 canvas 兜底。
+		 */
+		followCursor?: boolean;
 	};
+	/**
+	 * 运行时脚本来源。三个依赖都走第三方 CDN，留了覆盖入口方便换自建镜像；
+	 * pixi / pixi-live2d-display 是 npm 包，加载失败会自动回退到 unpkg。
+	 */
+	cdn?: {
+		cubismCore?: string; // Cubism 4 核心，官方只有 cubism.live2d.com 这一个源
+		pixi?: string; // pixi.js
+		live2dDisplay?: string; // pixi-live2d-display
+		scriptTimeout?: number; // 单个脚本超时（毫秒），默认10000
+		useNpmMirror?: boolean; // npm 包失败时回退 unpkg，默认true
+	};
+	loadTimeout?: number; // 整体加载（脚本 + 模型）超时（毫秒），默认45000
 	author?: {
 		name: string; // 作者名字
 		url?: string; // 作者主页或视频链接
@@ -749,14 +713,21 @@ export type FriendNote = {
 	content: string; // 注意事项内容
 };
 
+export type FriendChatMessage = {
+	role: "cat" | "owner"; // cat=喵墩（左侧，AI bot 头像），owner=站长（右侧，站长头像）
+	name: string; // 气泡署名
+	text: string; // 气泡文字，打字机逐字显示
+};
+
 export type FriendsPageConfig = {
 	title?: string; // 页面标题，留空则使用 i18n 中的翻译
 	description?: string; // 页面描述，留空则使用 i18n 中的翻译
 	showComment?: boolean; // 是否显示评论区，默认 true
 	randomizeSort?: boolean; // 是否打乱排序，如果为 true，将忽略 weight，随机排序
 	applyLink?: string; // 友链申请链接，跳转到 GitHub Issue 等
-	siteInfo?: FriendSiteInfo; // 本站信息，用于友链申请指南弹窗
-	notes?: FriendNote[]; // 注意事项，用于友链申请指南弹窗
+	siteInfo?: FriendSiteInfo; // 本站信息，用于复制展示
+	notes?: FriendNote[]; // 注意事项，用于申请区展示
+	chat?: FriendChatMessage[]; // 对话气泡文案，滚动到该区域时逐个弹出并打字机显示
 };
 
 // 音乐播放器配置
@@ -764,14 +735,17 @@ export type MusicPlayerConfig = {
 	// 使用方式：'meting' 或 'local'
 	mode?: "meting" | "local"; // "meting" 使用 Meting API，"local" 使用本地音乐列表
 
+	// 是否显示歌词（qgxs 音乐页）
+	showLyrics?: boolean;
+
+	// 3D 音乐可视化配置（qgxs 音乐页）
+	visualizer?: MusicVisualizerConfig;
+
 	// 默认音量 (0-1)
 	volume?: number;
 
 	// 播放模式：'list'=列表循环, 'one'=单曲循环, 'random'=随机播放
 	playMode?: "list" | "one" | "random";
-
-	// 是否显示歌词
-	showLyrics?: boolean;
 
 	// 是否在导航栏显示音乐播放器
 	showInNavbar?: boolean;
@@ -807,8 +781,293 @@ export type MusicPlayerConfig = {
 			lrc?: string; // 歌词内容，支持 LRC 格式
 		}>;
 	};
+};
 
-	visualizer?: MusicVisualizerConfig;
+// 赞助方式类型
+export type SponsorMethod = {
+	name: string; // 赞助方式名称，如 "支付宝"、"微信"、"PayPal"
+	icon?: string; // 图标名称（Iconify 格式），如 "fa7-brands:alipay"
+	qrCode?: string; // 收款码图片路径（相对于 public 目录），可选
+	link?: string; // 赞助链接 URL，可选。如果提供，会显示跳转按钮
+	description?: string; // 描述文本
+	enabled: boolean; // 是否启用
+};
+
+// 赞助者列表项
+export type SponsorItem = {
+	name: string; // 赞助者名称，如果想显示匿名，可以直接设置为"匿名"或使用 i18n
+	amount?: string; // 赞助金额（可选），用于计算卡片进度条填充比例
+	date?: string; // 赞助日期（可选，ISO 格式）
+	method?: string; // 支付渠道名称（可选），如 "WeChat"、"Alipay"
+	// 赞助者头像（qgxs 保留，可选）
+	avatar?: string;
+};
+
+// 赞助配置
+export type SponsorConfig = {
+	title?: string; // 页面标题，默认使用 i18n
+	description?: string; // 页面描述文本
+	usage?: string; // 赞助用途说明
+	methods: SponsorMethod[]; // 赞助方式列表
+	sponsors?: SponsorItem[]; // 赞助者列表（可选）
+	showSponsorsList?: boolean; // 是否显示赞助者列表，默认 true
+};
+
+// 图像格式类型
+export type ImageFormat = "avif" | "webp" | "png" | "jpg" | "jpeg" | "gif";
+
+// 相册元信息（用户在配置文件中填写）
+export type GalleryAlbum = {
+	id: string; // URL slug + 目录名，如 "japan-2025"
+	name: string; // 相册名称
+	description?: string; // 相册描述
+	date?: string; // 日期
+	location?: string; // 拍摄地点
+	tags?: string[]; // 标签（用于首页筛选）
+	cover?: string; // 手动指定封面（可选，省略则自动取 cover.* 或第一张）
+};
+
+// 相册配置
+export type GalleryConfig = {
+	albums: GalleryAlbum[];
+	columnWidth?: number; // 瀑布流最小列宽(px)，默认 240，浏览器根据容器宽度自动计算列数
+};
+
+// 收藏API单项
+export type CollectionApiItem = {
+	name: string; // API 名称
+	url: string; // API 链接地址
+	description: string; // API 描述
+	icon?: string; // 图标（Iconify 格式 或 外部图片 URL）
+	enabled: boolean; // 是否启用
+};
+
+// 收藏API分类分组
+export type CollectionApiGroup = {
+	category: string; // 分类名称
+	description?: string; // 分类简短说明，显示在标题下方，留空则不显示
+	items: CollectionApiItem[]; // 该分类下的 API 列表
+};
+
+// 收藏API配置
+export type CollectionsApiConfig = {
+	title?: string; // 页面标题，留空则使用 i18n 翻译
+	description?: string; // 页面描述，留空则使用 i18n 翻译
+	apis: CollectionApiGroup[]; // API 收藏列表，按 category 分组
+	categories?: string[]; // 自定义分类排序，留空则使用 apis 中的分组顺序
+};
+
+// ============= 日历配置 =============
+
+// 公历或农历的"月日"对（按年重复）
+export type SolarOrLunarDate = {
+	type: "solar" | "lunar";
+	month: number; // 1-12
+	day: number; // 1-31，农历下范围根据月不同
+};
+
+// ===== 以下为 qgxs 独有扩展类型（旧主页/侧栏组件、音乐可视化、日历页）=====
+
+export type HomePortfolioShutterPanel = {
+	title: string;
+	english: string;
+	description: string;
+	image: string;
+	alt?: string;
+};
+
+export type HomePortfolioShutterInterlude = {
+	/** 前景大图（仅显示上半部分） */
+	foreground: string;
+	/** 背景左侧滑入长条（从左向右） */
+	stripLeft: string;
+	/** 背景右侧滑入长条（从右向左） */
+	stripRight: string;
+	/** 中景左侧文字（人物左侧） */
+	copyLeft: string;
+	/** 中景右侧文字（人物右侧） */
+	copyRight: string;
+};
+
+export type HomePortfolioShutterFinalImage = {
+	/** 中景图（首层渐入，代替原 utl.webp） */
+	midgroundImage: string;
+	/** 后景视频（中景完全显现后渐入，最底层，静音循环） */
+	backgroundVideo: string;
+	/** 前景人物图（与后景同时渐入，最前层，不裁剪） */
+	foregroundImage: string;
+	alt: string;
+};
+
+export type HomePortfolioShutterConfig = {
+	enabled: boolean;
+	kicker: string;
+	title: string;
+	description: string;
+	scrollDistance: number;
+	finalImage: HomePortfolioShutterFinalImage;
+	panels: HomePortfolioShutterPanel[];
+	/** 5 张长条图之后的插入动画段：三层布局（背景长条 / 中景文字 / 前景大图） */
+	interlude: HomePortfolioShutterInterlude;
+};
+
+export type HomeDisplayLayerConfig = {
+	/** 是否启用展示层（移动端与 prefers-reduced-motion 下始终隐藏） */
+	enabled: boolean;
+	/** 左侧垂直大字 */
+	kicker: string;
+	/** 中间垂直主标题（建议英文，纵向显示） */
+	title: string;
+	/** 右侧英文长句，作为副释义 */
+	description: string;
+	/** pin 滚动距离（px），最终值取该值与「最小视口倍数」中的较大者 */
+	scrollDistance: number;
+	/** 柱子最终宽度（初始垂直线水平扩展到该宽度后停留） */
+	pillarFinalWidth: string;
+	/** 底部发射图（水平居中、垂直底部），线条从其上方往上延展，柱子扩展后覆盖它 */
+	emitterImage?: string;
+};
+
+/** galgame 对话框：单句台词 */
+export type HeroDialogueLine = {
+	/** 说话者：host=站长 / visitor=访客(你)，默认 host。左上角名牌随之切换 */
+	speaker?: "host" | "visitor";
+	/** 台词文本（逐字打字机播放） */
+	text: string;
+};
+
+/** galgame 对话框：话题（点击进入其逐句台词） */
+export type HeroDialogueTopic = {
+	/** 话题菜单标题，如「关于我」 */
+	title: string;
+	/** 该话题的逐句台词 */
+	lines: HeroDialogueLine[];
+};
+
+/** 首页 Hero galgame 对话框配置（写死暗黑主题，config 驱动内容） */
+export type LegacyHeroDialogueConfig = {
+	/** 是否启用对话框；关闭则 Hero 不渲染对话框 */
+	enabled?: boolean;
+	/** 说话者名称 */
+	speakers?: {
+		host?: string; // 站长名，如「哈基墩」
+		visitor?: string; // 访客名，如「访客」
+	};
+	/** 默认展示的简介台词，逐句播放；末句后可打开话题菜单 */
+	intro: HeroDialogueLine[];
+	/** 话题列表；点击某话题进入其逐句台词，末句后返回菜单 */
+	topics: HeroDialogueTopic[];
+	/** 话题菜单提示语，默认「想聊点什么？」 */
+	menuTitle?: string;
+	/** 打字机速度（毫秒/字），默认 45 */
+	typingSpeed?: number;
+	/** 自动播放时每句停留时间（毫秒），默认 1600 */
+	autoDelay?: number;
+};
+
+export type LegacyHomeConfig = {
+	avatar?: string;
+	avatarOnWork?: string;
+	avatarOffWork?: string;
+	name: string;
+	displayName?: string; // 首页展示名字（如 MmMing）
+	nameBadge?: string; // 名字旁边的徽章（如 QQ 号）
+	occupation?: string; // 职业/身份标签（如 后端开发 / 技术博主）
+	bio?: string | string[];
+	hero: {
+		backgroundImage: string;
+		backgroundImageMobile?: string;
+		characterImage?: string;
+		speechAccentImage: string;
+		speech?: {
+			text: string;
+			english: string;
+		};
+		/** galgame 对话框（写死暗黑主题）。配置后替代底部简介气泡 */
+		dialogue?: LegacyHeroDialogueConfig;
+		rightPanel?: {
+			pill: string;
+			title: string;
+			diamond: string;
+			microText: string;
+		};
+		/** 玻璃雨珠 + 撞击水花动效（仅桌面端、尊重 reduced-motion） */
+		rain?: {
+			enabled?: boolean;
+			/** 雨量强度，0–1，默认 0.6（克制） */
+			intensity?: number;
+			/** 雨珠颜色（十六进制如 "#ffffff" 或 "r,g,b"）。留空则随主题自动取色（暗→白/亮→深灰） */
+			color?: string;
+		};
+	};
+	dataLayer: {
+		visitImage: string;
+		archiveImage: string;
+		contactImage: string;
+		skillsImage: string;
+	};
+	/** 展示层：垂直线 → 长柱 → 字体显隐 → 柱子扩全屏，衔接百叶窗 */
+	displayLayer: HomeDisplayLayerConfig;
+	portfolioShutter: HomePortfolioShutterConfig;
+	skills?: {
+		name: string;
+		icon?: string;
+		group?: string;
+	}[];
+	links: {
+		name: string;
+		url: string;
+		icon: string;
+		showName?: boolean;
+	}[];
+};
+
+export type WidgetComponentType =
+	| "profile"
+	| "announcement"
+	| "categories"
+	| "tags"
+	| "sidebarToc"
+	| "advertisement"
+	| "stats"
+	| "calendar"
+	| "music";
+
+export type WidgetComponentConfig = {
+	type: WidgetComponentType; // 组件类型
+	enable: boolean; // 是否启用该组件
+	position: "top" | "sticky"; // 组件位置：top=固定在顶部，sticky=粘性定位（可滚动）
+	configId?: string; // 配置ID，用于广告组件指定使用哪个配置
+	showOnPostPage?: boolean; // 是否在文章详情页显示
+	showOnNonPostPage?: boolean; // 是否在非文章详情页显示
+	responsive?: {
+		hidden?: ("mobile" | "tablet" | "desktop")[]; // 在指定设备上隐藏
+		collapseThreshold?: number; // 折叠阈值
+	};
+	customProps?: Record<string, unknown>; // 自定义属性，用于扩展组件功能
+};
+
+export type MobileBottomComponentConfig = {
+	type: WidgetComponentType; // 组件类型
+	enable: boolean; // 是否启用该组件
+	configId?: string; // 配置ID，用于广告组件指定使用哪个配置
+	showOnPostPage?: boolean; // 是否在文章详情页显示
+	showOnNonPostPage?: boolean; // 是否在非文章详情页显示
+	responsive?: {
+		hidden?: ("mobile" | "tablet" | "desktop")[]; // 在指定设备上隐藏
+		collapseThreshold?: number; // 折叠阈值
+	};
+	customProps?: Record<string, unknown>; // 自定义属性，用于扩展组件功能
+};
+
+export type SidebarLayoutConfig = {
+	enable: boolean; // 是否启用侧边栏
+	position: "left" | "right" | "both"; // 侧边栏位置：左侧、右侧或双侧
+	tabletSidebar?: "left" | "right"; // 平板端(769-1279px)显示哪侧侧边栏，仅position为both时生效，默认left
+	showBothSidebarsOnPostPage?: boolean; // 当position为left或right时，是否在文章详情页显示双侧边栏
+	leftComponents: WidgetComponentConfig[]; // 左侧边栏组件配置列表
+	rightComponents: WidgetComponentConfig[]; // 右侧边栏组件配置列表
+	mobileBottomComponents: MobileBottomComponentConfig[]; // 移动端底部组件配置列表（<768px显示）
 };
 
 export type MusicVisualizerThemeConfig = {
@@ -857,97 +1116,8 @@ export type MusicVisualizerConfig = {
 	theme?: MusicVisualizerThemeConfig;
 };
 
-// 赞助方式类型
-export type SponsorMethod = {
-	name: string; // 赞助方式名称，如 "支付宝"、"微信"、"PayPal"
-	icon?: string; // 图标名称（Iconify 格式），如 "fa7-brands:alipay"
-	qrCode?: string; // 收款码图片路径（相对于 public 目录），可选
-	link?: string; // 赞助链接 URL，可选。如果提供，会显示跳转按钮
-	description?: string; // 描述文本
-	enabled: boolean; // 是否启用
-};
-
-// 赞助者列表项
-export type SponsorItem = {
-	name: string; // 赞助者名称，如果想显示匿名，可以直接设置为"匿名"或使用 i18n
-	amount?: string; // 赞助金额（可选）
-	date?: string; // 赞助日期（可选，ISO 格式）
-	avatar?: string; // 头像图片URL或路径（可选）
-};
-
-// 赞助配置
-export type SponsorConfig = {
-	title?: string; // 页面标题，默认使用 i18n
-	description?: string; // 页面描述文本
-	usage?: string; // 赞助用途说明
-	methods: SponsorMethod[]; // 赞助方式列表
-	sponsors?: SponsorItem[]; // 赞助者列表（可选）
-	showSponsorsList?: boolean; // 是否显示赞助者列表，默认 true
-};
-
-// 响应式图像布局类型
 export type ResponsiveImageLayout = "constrained" | "full-width" | "none";
 
-// 图像格式类型
-export type ImageFormat = "avif" | "webp" | "png" | "jpg" | "jpeg" | "gif";
-
-// 相册元信息（用户在配置文件中填写）
-export type GalleryAlbum = {
-	id: string; // URL slug + 目录名，如 "japan-2025"
-	name: string; // 相册名称
-	description?: string; // 相册描述
-	date?: string; // 日期
-	location?: string; // 拍摄地点
-	tags?: string[]; // 标签（用于首页筛选）
-	cover?: string; // 手动指定封面（可选，省略则自动取 cover.* 或第一张）
-};
-
-// 相册配置
-export type GalleryConfig = {
-	albums: GalleryAlbum[];
-	columnWidth?: number; // 瀑布流最小列宽(px)，默认 240，浏览器根据容器宽度自动计算列数
-	// 网络相册配置
-	networkAlbum?: {
-		// 单次获取图片数量限制
-		maxQuantity?: number;
-		// 默认获取数量
-		defaultQuantity?: number;
-	};
-};
-
-// 收藏API单项
-export type CollectionApiItem = {
-	name: string; // API 名称
-	url: string; // API 链接地址
-	description: string; // API 描述
-	icon?: string; // 图标（Iconify 格式 或 外部图片 URL）
-	enabled: boolean; // 是否启用
-};
-
-// 收藏API分类分组
-export type CollectionApiGroup = {
-	category: string; // 分类名称
-	items: CollectionApiItem[]; // 该分类下的 API 列表
-};
-
-// 收藏API配置
-export type CollectionsApiConfig = {
-	title?: string; // 页面标题，留空则使用 i18n 翻译
-	description?: string; // 页面描述，留空则使用 i18n 翻译
-	apis: CollectionApiGroup[]; // API 收藏列表，按 category 分组
-	categories?: string[]; // 自定义分类排序，留空则使用 apis 中的分组顺序
-};
-
-// ============= 日历配置 =============
-
-// 公历或农历的"月日"对（按年重复）
-export type SolarOrLunarDate = {
-	type: "solar" | "lunar";
-	month: number; // 1-12
-	day: number; // 1-31，农历下范围根据月不同
-};
-
-// 节日项（按年重复，公历或农历）
 export type HolidayItem = {
 	name: string; // 节日名称
 	date: SolarOrLunarDate; // 公历或农历日期

@@ -2,6 +2,8 @@
 import { navigateToPage } from "@utils/navigation-utils";
 import { onMount, tick } from "svelte";
 import type { SearchResult } from "@/global";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation-client";
 import { bindSearchModalController } from "@/utils/search-modal-controller";
 import { url as formatUrl, getSearchUrl } from "@/utils/url-utils";
 
@@ -192,7 +194,7 @@ async function vanishAndSubmit() {
 	const value = inputEl?.value || "";
 	if (value && inputEl) {
 		const maxX = newDataRef.reduce(
-			(prev, current) => Math.max(current.x, prev),
+			(prev, current) => (current.x > prev ? current.x : prev),
 			0,
 		);
 		animate(maxX);
@@ -246,11 +248,8 @@ function handleGlobalKeyDown(e: KeyboardEvent) {
 	// 用 e.code(物理按键)判断，不受 Caps Lock / 输入法 / 键盘布局导致的大小写影响
 	if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
 		e.preventDefault();
-		if (visible) {
-			close();
-		} else {
-			open();
-		}
+		if (visible) close();
+		else open();
 	}
 }
 
@@ -322,7 +321,7 @@ $effect(() => {
 	<div class="search-modal-content">
 		<!-- Title -->
 		<h2 class="search-modal-title">
-			搜索文章
+			{i18n(I18nKey.searchArticles)}
 		</h2>
 
 		<!-- Vanish Input -->
@@ -372,7 +371,7 @@ $effect(() => {
 			<!-- Placeholder animation -->
 			{#if !keyword && !animating}
 				<div class="search-placeholder">
-					{placeholders[currentPlaceholder] || "搜索..."}
+					{placeholders[currentPlaceholder] || i18n(I18nKey.search)}
 				</div>
 			{/if}
 		</form>
@@ -380,7 +379,7 @@ $effect(() => {
 		<!-- Search Results -->
 		{#if isSearching}
 			<div class="search-results">
-				<div class="search-result-empty">搜索中...</div>
+				<div class="search-result-empty">{i18n(I18nKey.searchLoading)}</div>
 			</div>
 		{:else if result.length > 0}
 			<div class="search-results">
@@ -409,21 +408,21 @@ $effect(() => {
 						onclick={(e) => handleResultClick(e, getSearchUrl(keyword))}
 						class="search-result-more"
 					>
-						查看全部 {result.length} 条结果 →
+						{i18n(I18nKey.searchViewAllPrefix)} {result.length} {i18n(I18nKey.searchViewAllSuffix)}
 					</a>
 				{/if}
 			</div>
 		{:else if keyword && !isSearching}
 			<div class="search-results">
-				<div class="search-result-empty">未找到相关文章</div>
+				<div class="search-result-empty">{i18n(I18nKey.searchNoResults)}</div>
 			</div>
 		{/if}
 
 		<!-- Footer hint -->
 		<div class="search-modal-footer">
-			<span class="search-hint-key">ESC</span> 关闭
-			<span class="search-hint-key ml-3">ENTER</span> 搜索
-			<span class="search-hint-key ml-3">Ctrl+K</span> 切换
+			<span class="search-hint-key">{i18n(I18nKey.searchHintClose)}</span>
+			<span class="search-hint-key ml-3">{i18n(I18nKey.searchHintSearch)}</span>
+			<span class="search-hint-key ml-3">{i18n(I18nKey.searchHintToggle)}</span>
 		</div>
 	</div>
 </div>
@@ -491,7 +490,7 @@ $effect(() => {
 	}
 
 	:root.dark .search-input-wrapper {
-		background: #27272a;
+		background: #282828;
 	}
 
 	.search-canvas {
@@ -528,7 +527,7 @@ $effect(() => {
 	}
 
 	:root.dark .search-input {
-		color: #fff;
+		color: #dadada;
 	}
 
 	.search-input.text-transparent {
@@ -565,13 +564,13 @@ $effect(() => {
 	}
 
 	:root.dark .search-submit-btn {
-		background: #171717;
-		color: #a3a3a3;
+		background: #1c1c1c;
+		color: #b3b3b3;
 	}
 
 	:root.dark .search-submit-btn:disabled {
-		background: #27272a;
-		color: #525252;
+		background: #282828;
+		color: #555555;
 	}
 
 	.search-placeholder {
@@ -609,7 +608,7 @@ $effect(() => {
 	}
 
 	:root.dark .search-results {
-		background: #171717;
+		background: #161616;
 		box-shadow:
 			0 8px 32px -4px rgba(0, 0, 0, 0.5),
 			0 2px 8px rgba(0, 0, 0, 0.3);
@@ -642,7 +641,7 @@ $effect(() => {
 	}
 
 	:root.dark .search-result-title {
-		color: #e5e5e5;
+		color: #dadada;
 	}
 
 	.search-result-item:hover .search-result-title {
@@ -667,7 +666,7 @@ $effect(() => {
 	}
 
 	:root.dark .search-result-excerpt {
-		color: #a3a3a3;
+		color: #b3b3b3;
 	}
 
 	.search-result-excerpt :global(mark) {

@@ -6,7 +6,7 @@
 @media (min-width: 108rem) and (hover: hover) and (pointer: fine) {
 	.article-outline-rail {
 		--article-outline-progress: 0;
-		--article-outline-active: #0e7490;
+		--article-outline-active: var(--brk-cyan);
 		position: fixed;
 		top: 8rem;
 		left: calc(50% + 32rem + var(--space-4));
@@ -17,10 +17,6 @@
 		height: min(40rem, calc(100vh - 10rem));
 		min-height: 18rem;
 		outline: none;
-	}
-
-	:root.dark .article-outline-rail {
-		--article-outline-active: #67e8f9;
 	}
 
 	.article-outline-rail.is-pending {

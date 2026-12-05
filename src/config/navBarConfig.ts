@@ -3,8 +3,13 @@ import {
 	LinkPreset,
 	type NavBarConfig,
 	type NavBarLink,
+	type PersonalSite,
 } from "../types/config";
 import { siteConfig } from "./siteConfig";
+
+// Logo 资料卡底部站点面板里的站点列表（名字 + 地址 + 图标）
+// 目前无个人子站，留空数组即可；后续有分站时在此补充
+const personalSites: PersonalSite[] = [];
 
 /**
  * 构建导航栏链接配置
@@ -15,11 +20,27 @@ import { siteConfig } from "./siteConfig";
  * - 先依次构建各导航项，再统一组装到 links 数组
  */
 const buildNavBarConfig = (): NavBarConfig => {
-	// 1. 构建文章下拉菜单
-	const postsNav: NavBarLink = {
-		...LinkPresets[LinkPreset.NavPosts],
-		children: [LinkPreset.Archive, LinkPreset.Categories, LinkPreset.PostList],
-	};
+	// 1. 构建文章下拉菜单（子项顺序：文档 → 归档 → 图谱）
+	const postsChildren: (NavBarLink | LinkPreset)[] = [];
+	if (siteConfig.pages.postList) {
+		postsChildren.push(LinkPreset.PostList);
+	}
+	if (siteConfig.pages.archive) {
+		postsChildren.push(LinkPreset.Archive);
+	}
+	if (siteConfig.pages.categories) {
+		postsChildren.push(LinkPreset.Categories);
+	}
+
+	// 子项全部关闭时不渲染空的下拉菜单
+	const postsNav: NavBarLink | null =
+		postsChildren.length > 0
+			? {
+					...LinkPresets[LinkPreset.NavPosts],
+					activePathPrefixes: ["/posts/"],
+					children: postsChildren,
+				}
+			: null;
 
 	// 2. 构建联系我下拉菜单
 	const contactChildren: (NavBarLink | LinkPreset)[] = [];
@@ -29,7 +50,6 @@ const buildNavBarConfig = (): NavBarConfig => {
 	if (siteConfig.pages.guestbook) {
 		contactChildren.push(LinkPreset.Guestbook);
 	}
-	// contactChildren.push(LinkPreset.QQGroup);
 
 	const contactNav: NavBarLink | null =
 		contactChildren.length > 0
@@ -39,7 +59,7 @@ const buildNavBarConfig = (): NavBarConfig => {
 				}
 			: null;
 
-	// 3. 构建我的下拉菜单
+	// 3. 构建我的下拉菜单（qgxs 独有：日历、音乐保留在此）
 	const myChildren: (NavBarLink | LinkPreset)[] = [];
 	if (siteConfig.pages.calendar) {
 		myChildren.push(LinkPreset.Calendar);
@@ -51,24 +71,34 @@ const buildNavBarConfig = (): NavBarConfig => {
 		myChildren.push(LinkPreset.Sponsor);
 	}
 	myChildren.push(LinkPreset.Music);
-	myChildren.push(LinkPreset.About);
+	if (siteConfig.pages.about) {
+		myChildren.push(LinkPreset.About);
+	}
 
-	const myNav: NavBarLink = {
-		...LinkPresets[LinkPreset.NavMy],
-		children: myChildren,
-	};
+	// 子项全部关闭时不渲染空的下拉菜单
+	const myNav: NavBarLink | null =
+		myChildren.length > 0
+			? {
+					...LinkPresets[LinkPreset.NavMy],
+					children: myChildren,
+				}
+			: null;
 
-	// 4. 统一组装导航栏链接（顺序：主页 → 菲比啾比 → 工具导航 → 文章 → 联系我 → 我的）
+	// 4. 导航：原「导航」下拉拆分后的一级项，直接指向工具导航页，页面开关控制显隐
+	const linksNav: NavBarLink | null = siteConfig.pages.collections
+		? LinkPresets[LinkPreset.NavLinks]
+		: null;
+
+	// 5. 统一组装导航栏链接（顺序：主页 → 导航 → 文章 → 联系我 → 其他）
 	const links: (NavBarLink | LinkPreset)[] = [
 		LinkPreset.Home,
-		// LinkPreset.Feibichi,
-		...(siteConfig.pages.collections ? [LinkPreset.Collections] : []),
-		postsNav,
+		...(linksNav ? [linksNav] : []),
+		...(postsNav ? [postsNav] : []),
 		...(contactNav ? [contactNav] : []),
-		myNav,
+		...(myNav ? [myNav] : []),
 	];
 
-	return { links };
+	return { links, personalSites };
 };
 
 export const navBarConfig: NavBarConfig = buildNavBarConfig();

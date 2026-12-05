@@ -1,0 +1,5 @@
+Ma Shan Zheng (马善政毛笔楷书)
+License: SIL Open Font License 1.1
+Source: https://fonts.google.com/specimen/Ma+Shan+Zheng
+Downloaded: 2026-12-05, latin subset woff2 from fonts.gstatic.com
+Usage: hero cover title wordmark, brush-style latin glyphs
