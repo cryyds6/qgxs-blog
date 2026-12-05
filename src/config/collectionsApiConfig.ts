@@ -30,6 +30,13 @@ export const collectionsApiConfig: CollectionsApiConfig = {
 					enabled: true,
 				},
 				{
+					name: "waline | 评论服务",
+					url: "https://waline.3181314.xyz",
+					description: "（自用）Vercel部署waline评论服务，一款简洁、安全的评论系统。",
+					icon: "https://www.3181314.xyz/icon.jpeg",
+					enabled: true,
+				},
+				{
 					name: "监控 | 服务状态",
 					url: "https://status.3181314.xyz",
 					description: "服务运行状态监控面板，实时查看网站可用性与响应时间。",
