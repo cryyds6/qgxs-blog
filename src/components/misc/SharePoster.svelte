@@ -13,6 +13,8 @@ export let coverImage: string | null = null;
 export let url: string;
 export let siteTitle: string;
 export let avatar: string | null = null;
+/** 是否渲染组件自带的「分享」触发按钮；页面已有触发入口时传 false */
+export let trigger = true;
 
 let showModal = false;
 let posterImage: string | null = null;
@@ -37,13 +39,24 @@ function handlePageTransition() {
 	showModal = false;
 }
 
+// 页面上的分享入口（目录面板 / 许可卡按钮）不属于本组件，
+// 通过 data-post-share-native 统一唤起海报弹窗
+function handleNativeTrigger(event: MouseEvent) {
+	const target = event.target;
+	if (!(target instanceof Element)) return;
+	if (!target.closest("[data-post-share-native]")) return;
+	void generatePoster();
+}
+
 onMount(() => {
 	document.addEventListener("astro:page-load", handlePageTransition);
+	document.addEventListener("click", handleNativeTrigger);
 });
 
 onDestroy(() => {
 	showModal = false;
 	document.removeEventListener("astro:page-load", handlePageTransition);
+	document.removeEventListener("click", handleNativeTrigger);
 });
 
 function isRemoteImage(src: string): boolean {
@@ -500,6 +513,7 @@ function portal(node: HTMLElement) {
 </script>
 
 <!-- Trigger Button -->
+{#if trigger}
 <button 
   class="flex items-center gap-1.5 text-50 text-sm font-medium hover:text-(--primary) dark:hover:text-(--primary) transition cursor-pointer"
   on:click={generatePoster}
@@ -508,6 +522,7 @@ function portal(node: HTMLElement) {
   <Icon icon="material-symbols:share" size="md" />
   <span>{i18n(I18nKey.shareArticle)}</span>
 </button>
+{/if}
 
 
 

@@ -8,7 +8,6 @@ import KatexManager from "@components/features/KatexManager.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation-client";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import QRCode from "qrcode";
 import PostHeaderNav from "@/components/misc/PostHeaderNav.astro";
 // 正文、代码块与目录样式只有文章页用，不再跟着 MainGridLayout 全局下发
 import "@/styles/expressive-code.css";
@@ -34,6 +33,7 @@ import PaperDeckleDefs from "@/components/common/PaperDeckleDefs.astro";
 import PostFooterActions from "@/components/misc/PostFooterActions.astro";
 import PostSectionDivider from "@/components/misc/PostSectionDivider.astro";
 import RelatedPosts from "@/components/misc/RelatedPosts.astro";
+import SharePoster from "@/components/misc/SharePoster.svelte";
 import { coverImageConfig } from "@/config/coverImageConfig";
 import { homeConfig } from "@/config/homeConfig";
 import { siteConfig } from "@/config/siteConfig";
@@ -118,35 +118,6 @@ const relatedPostCards: RelatedPostCard[] | undefined = entry.data.password
 dayjs.extend(utc);
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
-const shareTitle = entry.data.title;
-const shareDescription = entry.data.description || entry.data.title;
-const shareText = [shareTitle, canonicalUrl].join(" ");
-const qqShareUrl = new URL("https://connect.qq.com/widget/shareqq/index.html");
-qqShareUrl.searchParams.set("url", canonicalUrl);
-qqShareUrl.searchParams.set("title", shareTitle);
-qqShareUrl.searchParams.set("summary", shareDescription);
-const emailShareUrl =
-	"mailto:?subject=" +
-	encodeURIComponent(shareTitle) +
-	"&body=" +
-	encodeURIComponent(shareText);
-const feishuShareUrl =
-	"https://applink.feishu.cn/client/web_url/open?url=" +
-	encodeURIComponent(canonicalUrl);
-const xShareUrl =
-	"https://x.com/intent/post?url=" +
-	encodeURIComponent(canonicalUrl) +
-	"&text=" +
-	encodeURIComponent(shareTitle);
-const whatsAppShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-const shareQrCode = siteConfig.postShare
-	? await QRCode.toDataURL(canonicalUrl, {
-			margin: 1,
-			width: 192,
-			errorCorrectionLevel: "M",
-			color: { dark: "#000000", light: "#ffffff" },
-		})
-	: "";
 // 加密文章与 wikiExclude 文章不生成机器可读端点，链接会指向 404
 const wikiMarkdownUrl = isPublicWikiPost(entry)
 	? toWikiPath(entry.id, ".md")
@@ -276,115 +247,22 @@ const serializedJsonLd = serializeJsonLd(jsonLd);
         {entry.data.title}
       </h1>
 
-      {/* 元信息已整体下沉到 post-accordion；这里只保留分享弹窗宿主，触发入口在右侧目录面板 */}
+      {/* 2.x 分享海报：目录面板与许可卡的分享按钮（data-post-share-native）统一唤起本弹窗 */}
       {siteConfig.postShare && (
-        <>
-          <div
-            class="post-hero__share-menu"
-            role="group"
-            aria-label={i18n(I18nKey.shareArticle)}
-            data-share-title={shareTitle}
-            data-share-text={shareDescription}
-            data-share-url={canonicalUrl}
-            data-pagefind-ignore
-          >
-            <dialog class="post-hero__share-popover" data-post-share-dialog aria-label={i18n(I18nKey.shareArticle)}>
-              <header class="post-hero__share-dialog-header">
-                <span><Icon name="material-symbols:share" aria-hidden="true" />{i18n(I18nKey.shareArticle)}</span>
-                <button type="button" class="post-hero__share-close" data-post-share-close aria-label={i18n(I18nKey.close)}>
-                  <Icon name="material-symbols:close-rounded" aria-hidden="true" />
-                </button>
-              </header>
-              <div class="post-hero__share-qr">
-                <img
-                  class="post-hero__share-qr-image"
-                  src={shareQrCode}
-                  alt={i18n(I18nKey.scanToShare)}
-                  width="96"
-                  height="96"
-                />
-                <span class="post-hero__share-qr-label">{i18n(I18nKey.scanToShare)}</span>
-              </div>
-
-              <div class="post-hero__share-content">
-                <span class="post-hero__share-title">{shareTitle}</span>
-                <input class="post-hero__share-url" data-post-share-url type="text" value={canonicalUrl} readonly aria-label={i18n(I18nKey.copyLink)} />
-
-                <div class="post-hero__share-actions">
-                  <a
-                    class="post-hero__share-action post-hero__share-action--qq"
-                    href={qqShareUrl.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={i18n(I18nKey.shareToQQ)}
-                    title={i18n(I18nKey.shareToQQ)}
-                  >
-                    <span class="post-hero__share-action-icon"><Icon name="fa7-brands:qq" aria-hidden="true" /></span>
-                    <span class="post-hero__share-action-label">{i18n(I18nKey.shareQQ)}</span>
-                  </a>
-                  <a
-                    class="post-hero__share-action post-hero__share-action--email"
-                    href={emailShareUrl}
-                    aria-label={i18n(I18nKey.shareByEmail)}
-                    title={i18n(I18nKey.shareByEmail)}
-                  >
-                    <span class="post-hero__share-action-icon"><Icon name="mingcute:mail-line" aria-hidden="true" /></span>
-                    <span class="post-hero__share-action-label">{i18n(I18nKey.shareEmail)}</span>
-                  </a>
-                  <a
-                    class="post-hero__share-action post-hero__share-action--feishu"
-                    href={feishuShareUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={i18n(I18nKey.shareToFeishu)}
-                    title={i18n(I18nKey.shareToFeishu)}
-                  >
-                    <span class="post-hero__share-action-icon"><Icon name="material-symbols:send-outline-rounded" aria-hidden="true" /></span>
-                    <span class="post-hero__share-action-label">{i18n(I18nKey.shareFeishu)}</span>
-                  </a>
-                  <a
-                    class="post-hero__share-action post-hero__share-action--x"
-                    href={xShareUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={i18n(I18nKey.shareToX)}
-                    title={i18n(I18nKey.shareToX)}
-                  >
-                    <span class="post-hero__share-action-icon"><Icon name="fa7-brands:x-twitter" aria-hidden="true" /></span>
-                    <span class="post-hero__share-action-label">{i18n(I18nKey.shareX)}</span>
-                  </a>
-                  <a
-                    class="post-hero__share-action post-hero__share-action--whatsapp"
-                    href={whatsAppShareUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={i18n(I18nKey.shareToWhatsApp)}
-                    title={i18n(I18nKey.shareToWhatsApp)}
-                  >
-                    <span class="post-hero__share-action-icon"><Icon name="fa7-brands:whatsapp" aria-hidden="true" /></span>
-                    <span class="post-hero__share-action-label">{i18n(I18nKey.shareWhatsApp)}</span>
-                  </a>
-                  <button
-                    class="post-hero__share-action post-hero__share-action--copy"
-                    type="button"
-                    data-post-share-copy
-                    data-copy-link={canonicalUrl}
-                    data-copy-label={i18n(I18nKey.copyLink)}
-                    data-copied-label={i18n(I18nKey.copied)}
-                    data-failed-label={i18n(I18nKey.shareCopyFailed)}
-                    aria-label={i18n(I18nKey.copyLink)}
-                    title={i18n(I18nKey.copyLink)}
-                  >
-                    <span class="post-hero__share-action-icon"><Icon name="material-symbols:content-copy-outline-rounded" aria-hidden="true" /></span>
-                    <span class="post-hero__share-action-label" data-post-share-copy-label>{i18n(I18nKey.copyLink)}</span>
-                  </button>
-                </div>
-              </div>
-
-              <span class="post-hero__share-status" role="status" aria-live="polite" data-post-share-status></span>
-            </dialog>
-          </div>
-        </>
+        <div data-pagefind-ignore>
+          <SharePoster
+            client:only="svelte"
+            trigger={false}
+            title={entry.data.title}
+            author={entry.data.author || homeConfig.name}
+            description={entry.data.description || entry.data.title}
+            pubDate={formatDateToYYYYMMDD(entry.data.published)}
+            coverImage={postCover?.src ?? null}
+            url={canonicalUrl}
+            siteTitle={siteConfig.title}
+            avatar={url(siteConfig.avatar.owner)}
+          />
+        </div>
       )}
     </div>
   </div>
@@ -603,10 +481,8 @@ const serializedJsonLd = serializeJsonLd(jsonLd);
   <script>
     import dayjs from "dayjs";
     import { mountPostAccordion } from "@/utils/post-accordion-controller";
-    import { mountPostShare } from "@/utils/post-share-controller";
     import { definePageIsland } from "@/utils/swup-lifecycle";
 
-    let cleanupPostShare: (() => void) | null = null;
     let cleanupPostAccordion: (() => void) | null = null;
 
     function initPostCoverImage() {
@@ -681,12 +557,9 @@ const serializedJsonLd = serializeJsonLd(jsonLd);
       mount: () => {
         initPostCoverImage();
         checkOutdated();
-        cleanupPostShare = mountPostShare();
         cleanupPostAccordion = mountPostAccordion();
       },
       unmount: () => {
-        cleanupPostShare?.();
-        cleanupPostShare = null;
         cleanupPostAccordion?.();
         cleanupPostAccordion = null;
       },
