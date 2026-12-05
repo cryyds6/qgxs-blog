@@ -16,10 +16,6 @@ export const galleryConfig: GalleryConfig = {
 <<<<<<< HEAD
     {
       id: "deepsekk2-2026",
-=======
-		{
-			id: "deepsekk2",
->>>>>>> efa01943ef55946de9e09fd00cf290860172a968
 			name: "大肥鱼k2",
 			description:
 				"本相册收录大肥鱼（deepsekk 鲸鱼娘）相关图片，二次元幻想设定，呈现深海氛围、角色造型与情绪表达。图片由 Krea2 生成，用于记录创作过程与视觉参考。",
