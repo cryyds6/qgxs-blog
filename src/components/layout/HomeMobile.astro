@@ -26,7 +26,7 @@ import {
 	getImageFormats,
 	processCoverImageSync,
 } from "@/utils/image-utils";
-import { getFileDirFromPath, getPostUrlBySlug } from "@/utils/url-utils";
+import { getFileDirFromPath, getPostUrlBySlug, url } from "@/utils/url-utils";
 
 const posts = await getSortedPosts();
 const categories = await getCategoryList();
@@ -204,21 +204,37 @@ const statsShareId = umamiConfig?.shareId ?? "";
 								)}
 							</a>
 						))}
+						{/* 追加一格入口：滑到最后直达文章列表页 */}
+						<a
+							class="home-mobile-latest__card is-plain home-mobile-latest__card--more"
+							href={url("/list/")}
+							data-latest-card
+						>
+							<span class="home-mobile-latest__body home-mobile-latest__more">
+								<span class="home-mobile-latest__more-icon" aria-hidden="true">
+									<Icon name="material-symbols:arrow-forward-rounded" />
+								</span>
+								<span class="home-mobile-latest__more-title">
+									{i18n(I18nKey.allPosts)}
+								</span>
+								<span class="home-mobile-latest__more-note">
+									共 {posts.length} 篇
+								</span>
+							</span>
+						</a>
 					</div>
-					{latestItems.length > 1 && (
-						<div class="home-mobile-latest__dots" data-latest-dots>
-							{latestItems.map((_, index) => (
-								<span
-									class:list={[
-										"home-mobile-latest__dot",
-										{ "is-active": index === 0 },
-									]}
-									data-latest-dot
-									data-dot-index={index}
-								/>
-							))}
-						</div>
-					)}
+					<div class="home-mobile-latest__dots" data-latest-dots>
+						{Array.from({ length: latestItems.length + 1 }, (_, index) => (
+							<span
+								class:list={[
+									"home-mobile-latest__dot",
+									{ "is-active": index === 0 },
+								]}
+								data-latest-dot
+								data-dot-index={index}
+							/>
+						))}
+					</div>
 				</div>
 			)}
 			<div class="home-mobile-stats-wrap">

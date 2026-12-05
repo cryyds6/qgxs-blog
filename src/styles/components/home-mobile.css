@@ -451,6 +451,43 @@
 	min-height: 0;
 }
 
+/* —— 追加位：滑到最后是「全部文章」入口，居中按钮式排版 —— */
+
+.home-mobile-latest__card--more {
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+.home-mobile-latest__card--more .home-mobile-latest__more {
+	align-items: center;
+	justify-content: center;
+	gap: 0.55rem;
+}
+
+.home-mobile-latest__more-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.4rem;
+	height: 2.4rem;
+	border: 2px solid var(--deep-text);
+	border-radius: 999px;
+	font-size: 1.15rem;
+}
+
+.home-mobile-latest__more-title {
+	font-size: 1rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+}
+
+.home-mobile-latest__more-note {
+	font-size: 0.6875rem;
+	letter-spacing: 0.06em;
+	opacity: 0.6;
+}
+
 /* —— 文字 —— */
 
 .home-mobile-latest__title {
