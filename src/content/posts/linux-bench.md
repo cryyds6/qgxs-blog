@@ -8,7 +8,7 @@ pinned: true
 draft: false
 ---
 
-# 1. 来自 tyooe.com 的 Linux 服务器性能/网络测试脚本合集(转载)
+## 1. 来自 tyooe.com 的 Linux 服务器性能/网络测试脚本合集(转载)
 > 互联网创作，仅供个人使用，如有侵权，请联系删除
 **来源**：[https://tyooe.com/linux-benchmark-scripts](https://tyooe.com/linux-benchmark-scripts)
 

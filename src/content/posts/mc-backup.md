@@ -7,7 +7,7 @@ tags: ["Minecraft", "服务端", "备份教程", "模组"]
 category: 部署教程
 draft: false
 ---
-# Minecraft高级备份Advanced Backups 使用教程
+## Minecraft高级备份Advanced Backups 使用教程
 
 `
 转载至MC百科 ZZYDD 仅供学习交流！

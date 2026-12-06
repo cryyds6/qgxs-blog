@@ -7,7 +7,7 @@ category: 资源推荐
 draft: false
 ---
 
-### 1.站点搭建成功提示
+## 1.站点搭建成功提示
 ![1768750745561_edit_723285037835753.jpg](https://github.com/user-attachments/assets/958a6118-0a9e-4a8b-8d4b-8c7ee41b3949)
 
 ```
@@ -131,7 +131,7 @@ draft: false
 </html>
 
 ```
-### 2.404提示页面
+## 2.404提示页面
 ![1768750993209.webp](https://github.com/user-attachments/assets/ec81d7c9-07ac-4268-9d2c-63cb8d0baf43)
 
 ```
@@ -259,7 +259,7 @@ draft: false
 
 ```
 
-### 3.没有页面提示
+## 3.没有页面提示
 ![1768883892665.webp](https://github.com/user-attachments/assets/10033a7b-99be-48ef-87e4-64a4cb491fd3)
 
 ```
@@ -411,7 +411,7 @@ draft: false
 </html>
 
 ```
-### 4.服务已停止
+## 4.服务已停止
 ![1768883894216.webp](https://github.com/user-attachments/assets/c0f612f0-c585-415c-8324-01a27ae0ecac)
 
 ```
@@ -566,7 +566,7 @@ draft: false
 
 ```
 
-### 5.域名停靠待启用
+## 5.域名停靠待启用
 ![1769511780324.webp](https://github.com/user-attachments/assets/858cdb3b-454c-4851-8315-0782748bb8a9)
 ```
 <!DOCTYPE html>

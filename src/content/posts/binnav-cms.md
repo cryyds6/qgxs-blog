@@ -8,7 +8,7 @@ category: 部署教程
 draft: false
 ---
 
-# BinNav-静态导航有后台，免费部署EdgeOne Pages和Cloudflare Pages
+## BinNav-静态导航有后台，免费部署EdgeOne Pages和Cloudflare Pages
 
 一个现代化的网站导航页面，支持可视化管理后台、智能图标获取、拖拽排序、自动提交和邮件发送功能和自动部署更新。部署至EdgeOne Pages无需服务器。
 

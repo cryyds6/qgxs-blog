@@ -6,7 +6,7 @@ tags: ["Shadowsocks", "Linux", "一键脚本", "代理"]
 category: 资源推荐
 draft: false
 ---
-# Shadowsocks 四版本一键安装脚本使用教程
+## Shadowsocks 四版本一键安装脚本使用教程
 
 ## 本脚本适用环境
 系统支持：CentOS 6+，Debian 7+，Ubuntu 12+
@@ -86,7 +86,7 @@ v2rayNG 客户端下载：
 /etc/shadowsocks/config.json
 ```
 
-# Alpine Linux v3.20 系统
+## Alpine Linux v3.20 系统
 ### 解决方案
 
 #### 方案一：安装 Rust 版本的 Shadowsocks（推荐）

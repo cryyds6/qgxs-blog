@@ -7,7 +7,7 @@ tags: ["Cloudflare", "图床", "部署教程", "技术"]
 category: 部署教程
 draft: false
 ---
-# 免费图床 CloudFlare ImgBed 部署教程
+## 免费图床 CloudFlare ImgBed 部署教程
 
 CloudFlare ImgBed 是一个基于 Cloudflare Pages 的开源文件托管解决方案，为用户提供免费、稳定、高效的文件存储服务。
 
@@ -141,7 +141,7 @@ KV 数据库和 D1 数据库只需要配置其中一个即可，不需要同时�
 5. 等待部署完成
 
 
-# 配置说明
+## 配置说明
 本章节详细介绍 CloudFlare ImgBed 的各种配置选项和自定义设置。
 
 ## 🗂️ 存储渠道配置
