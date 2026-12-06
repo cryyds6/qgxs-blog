@@ -9,8 +9,8 @@ draft: false
 
 浏览器打开B站关注页面，打开浏览器（Console）控制台，输入以下脚本即可。如果有报错或繁忙刷新重新开始就行。
 
-### 批量取消关注
-#### 版本一，自动翻页
+## 批量取消关注
+### 版本一，自动翻页
 ```
 (async () => {
   // 等待函数
@@ -164,7 +164,7 @@ draft: false
 })();
 ```
 
-#### 版本二
+### 版本二
 ```
 (async () => {
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms * 1000));
@@ -198,7 +198,7 @@ draft: false
   console.log('已取消全部关注');
 })();
 ```
-### 批量移除粉丝
+## 批量移除粉丝
 ```
 (async () => {
     const sleep = (s) => new Promise(resolve => setTimeout(resolve, s * 1000));

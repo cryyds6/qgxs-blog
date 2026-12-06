@@ -8,7 +8,7 @@ category: 部署教程
 draft: false
 ---
 
-# Waline评论邮件模板——紫罗兰永恒花园信笺
+## Waline评论邮件模板——紫罗兰永恒花园信笺
 
 ![紫罗兰永恒花园信笺](https://img.3181314.xyz/file/博客/1788072859103_Screenshot_20260830_145309.jpg)
 

@@ -8,7 +8,7 @@ category: 部署教程
 draft: false
 ---
 
-# Mizuki 博客免费搭建指南
+## Mizuki 博客免费搭建指南
 
 ## 一、前期准备
 

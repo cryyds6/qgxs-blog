@@ -7,7 +7,7 @@ tags: ["WorkBuddy", "腾讯智能体", "IM集成", "部署教程"]
 category: 部署教程
 draft: false
 ---
-# WorkBuddy 部署与使用，微信、QQ、飞书直连！腾讯版 OpenClaw
+## WorkBuddy 部署与使用，微信、QQ、飞书直连！腾讯版 OpenClaw
 
 ## 基本介绍
 WorkBuddy 是腾讯推出的一款类 OpenClaw 的桌面智能体工作台，支持在手机主流 IM 平台下发指令，兼容 Windows、Mac 系统，可接入微信、企业微信、QQ、钉钉、飞书等应用。

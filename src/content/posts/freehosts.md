@@ -7,7 +7,7 @@ tags: ["免费托管", "静态网站", "动态部署", "AI项目"]
 category: 资源推荐
 draft: false
 ---
-# 2026 免费托管平台合集｜静态/动态/AI全覆盖（真实体验）
+## 2026 免费托管平台合集｜静态/动态/AI全覆盖（真实体验）
 作为长期折腾个人站、AI 项目的博主，我把目前真免费、有额度、能长期用的托管平台整理成一篇合集，包含大家常问的 CF（Cloudflare）、EO（EdgeOne） 等静态托管，也有能跑 Ollama、WordPress 的动态平台，新手直接照着选就行。
 **CF/EO/Vercel/Netlify/GitHub Pages**等主流静态托管，**Kinsta、Surge、GitLab Pages、上码、CloudBase、Render、Railway、Zeabur、Hugging Face、Supabase**等，全部实测可用、长期白嫖无套路。
 
