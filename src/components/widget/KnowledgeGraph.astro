@@ -82,10 +82,11 @@ const detailGroups = [
   <aside class="graph-detail" data-kg-detail hidden aria-label={i18n(I18nKey.kgDetailTitle)}>
     <div class="graph-detail__top">
       <header class="graph-detail__head">
-        {/* 层级与名称并成一行（分类：部署文档），字号统一到名称这一档 */}
-        <a class="graph-detail__title" data-kg-detail-link>
+        {/* 层级与名称并成一行（分类：部署文档），字号统一到名称这一档。
+            选中节点前没有可跳转目标，故用 role=link 的 span，跳转地址仅在选择后由脚本写入 */}
+        <span class="graph-detail__title" data-kg-detail-link role="link" tabindex="0">
           <span class="graph-detail__tier" data-kg-detail-tier></span><strong data-kg-detail-name></strong>
-        </a>
+        </span>
         <button
           type="button"
           class="graph-detail__close"
@@ -140,6 +141,7 @@ const detailGroups = [
     KGSelection,
   } from "@/utils/graph/types";
   import { mountGraphDockPopover } from "@/utils/graph-dock-popover-controller";
+  import { navigateToPage } from "@/utils/navigation-utils";
   import { definePageIsland } from "@/utils/swup-lifecycle";
   import { url } from "@/utils/url-utils";
 
@@ -238,6 +240,11 @@ const detailGroups = [
 
     const onClick = (event: Event) => {
       const el = event.target as HTMLElement;
+      const detailLink = el.closest?.<HTMLElement>("[data-kg-detail-link]");
+      if (detailLink?.dataset.url) {
+        navigateToPage(detailLink.dataset.url);
+        return;
+      }
       // 手风琴分区：与 collections 页同款，只切 data-open，展开动画走 CSS
       const accordionToggle = el.closest?.<HTMLElement>("[data-kg-accordion-toggle]");
       if (accordionToggle) {
@@ -265,6 +272,15 @@ const detailGroups = [
         target.setAttribute("aria-pressed", String(next));
         ctrl.patchFilters({ particles: next });
       }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const el = event.target as HTMLElement | null;
+      const detailLink = el?.closest?.<HTMLElement>("[data-kg-detail-link]");
+      if (!detailLink?.dataset.url) return;
+      event.preventDefault();
+      navigateToPage(detailLink.dataset.url);
     };
 
     const onPlayback = (event: Event) => {
@@ -301,10 +317,10 @@ const detailGroups = [
       }
       const name = panel.querySelector<HTMLElement>("[data-kg-detail-name]");
       const tier = panel.querySelector<HTMLElement>("[data-kg-detail-tier]");
-      const link = panel.querySelector<HTMLAnchorElement>("[data-kg-detail-link]");
+      const link = panel.querySelector<HTMLElement>("[data-kg-detail-link]");
       if (name) name.textContent = detail.node.name;
       if (tier) tier.textContent = strings.tier[detail.node.tier];
-      if (link) link.href = detail.node.url;
+      if (link) link.dataset.url = detail.node.url;
       for (const section of panel.querySelectorAll<HTMLElement>(
         "[data-kg-detail-group]",
       )) {
@@ -351,6 +367,7 @@ const detailGroups = [
     root.addEventListener("input", onInput);
     root.addEventListener("change", onInput);
     root.addEventListener("click", onClick);
+    root.addEventListener("keydown", onKeyDown);
     root.addEventListener("kg:playback", onPlayback);
     root.addEventListener("kg:stats", onStats);
     root.addEventListener("kg:select", onSelect);
@@ -360,6 +377,7 @@ const detailGroups = [
       root.removeEventListener("input", onInput);
       root.removeEventListener("change", onInput);
       root.removeEventListener("click", onClick);
+      root.removeEventListener("keydown", onKeyDown);
       root.removeEventListener("kg:playback", onPlayback);
       root.removeEventListener("kg:stats", onStats);
       root.removeEventListener("kg:select", onSelect);

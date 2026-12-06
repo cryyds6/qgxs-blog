@@ -1,0 +1,94 @@
+name: IndexNow
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for EdgeOne Pages deployment
+        run: sleep 300
+
+      - name: Collect sitemap URLs and submit to IndexNow
+        shell: bash
+        run: |
+          node <<'NODE'
+          const site = "https://www.3181314.xyz";
+          const host = "www.3181314.xyz";
+          const key = "633941765c534afeb30784d2ccb9dd92";
+          const keyLocation = `${site}/${key}.txt`;
+
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+          async function fetchText(url, retries = 3) {
+            for (let attempt = 1; attempt <= retries; attempt++) {
+              try {
+                const res = await fetch(url);
+                if (res.ok) return await res.text();
+                console.warn(`GET ${url} -> ${res.status} (attempt ${attempt}/${retries})`);
+              } catch (error) {
+                console.warn(`GET ${url} failed: ${error.message} (attempt ${attempt}/${retries})`);
+              }
+              if (attempt < retries) await sleep(15000);
+            }
+            throw new Error(`Unable to fetch ${url}`);
+          }
+
+          function extractLocs(xml) {
+            return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((match) =>
+              match[1].replaceAll("&amp;", "&"),
+            );
+          }
+
+          async function collectUrls() {
+            const indexUrl = `${site}/sitemap-index.xml`;
+            let xml;
+            try {
+              xml = await fetchText(indexUrl);
+            } catch (error) {
+              console.warn(`${indexUrl} unavailable, falling back to /sitemap-0.xml`);
+              xml = await fetchText(`${site}/sitemap-0.xml`);
+            }
+
+            if (!/<sitemapindex[\s>]/.test(xml)) {
+              return extractLocs(xml);
+            }
+
+            const urls = new Set();
+            for (const childUrl of extractLocs(xml)) {
+              const childXml = await fetchText(childUrl);
+              for (const loc of extractLocs(childXml)) urls.add(loc);
+            }
+            return [...urls];
+          }
+
+          const urlList = await collectUrls();
+          if (urlList.length === 0) {
+            console.error("No URLs found in sitemap");
+            process.exit(1);
+          }
+
+          console.log(`Submitting ${urlList.length} URLs to IndexNow:`);
+          for (const url of urlList) console.log(`  ${url}`);
+
+          const response = await fetch("https://api.indexnow.org/indexnow", {
+            method: "POST",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: JSON.stringify({ host, key, keyLocation, urlList }),
+          });
+          const body = await response.text();
+          console.log(`IndexNow response: ${response.status} ${response.statusText}`);
+          if (body) console.log(body);
+
+          if (response.status !== 200 && response.status !== 202) {
+            console.error("IndexNow submission failed");
+            process.exit(1);
+          }
+          NODE
