@@ -163,6 +163,7 @@ export const siteConfig: SiteConfig = {
 		archive: true,
 		about: true,
 		categories: true,
+		dynamic: true,
 	},
 
 	// 分页配置

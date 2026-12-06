@@ -133,7 +133,7 @@ for (const item of navBarConfig.links) {
 		navMenu.push({
 			name: link.name,
 			href: null,
-			icon: link.icon || null,
+			icon: link.hideDesktopMenuIcon ? null : link.icon || null,
 			groupIndex,
 			panel: null,
 		});
@@ -141,7 +141,7 @@ for (const item of navBarConfig.links) {
 		navMenu.push({
 			name: link.name,
 			href: link.external ? link.url : url(link.url),
-			icon: link.icon || null,
+			icon: link.hideDesktopMenuIcon ? null : link.icon || null,
 			groupIndex: null,
 			panel: !link.external && link.url === "/" ? "home" : null,
 		});
@@ -318,16 +318,20 @@ const initialPageKind =
 						{navMenu.map((item, index) =>
 							item.href ? (
 								<a class="di-nav__menu-item" data-di-menu-item={String(index)} href={item.href}>
-									<span class="di-nav__menu-icon" aria-hidden="true">
-										<Icon name={item.icon ?? "material-symbols:link"} is:inline></Icon>
-									</span>
+									{item.icon && (
+										<span class="di-nav__menu-icon" aria-hidden="true">
+											<Icon name={item.icon} is:inline></Icon>
+										</span>
+									)}
 									{item.name}
 								</a>
 							) : (
 								<button type="button" class="di-nav__menu-item" data-di-menu-item={String(index)} data-di-no-drag>
-									<span class="di-nav__menu-icon" aria-hidden="true">
-										<Icon name={item.icon ?? "material-symbols:link"} is:inline></Icon>
-									</span>
+									{item.icon && (
+										<span class="di-nav__menu-icon" aria-hidden="true">
+											<Icon name={item.icon} is:inline></Icon>
+										</span>
+									)}
 									{item.name}
 									<Icon name="material-symbols:keyboard-arrow-down-rounded" is:inline class="di-nav__menu-arrow"></Icon>
 								</button>

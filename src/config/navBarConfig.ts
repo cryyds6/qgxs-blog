@@ -89,9 +89,15 @@ const buildNavBarConfig = (): NavBarConfig => {
 		? LinkPresets[LinkPreset.NavLinks]
 		: null;
 
-	// 5. 统一组装导航栏链接（顺序：主页 → 导航 → 文章 → 联系我 → 其他）
+	// 5. 动态入口：紧挨主页，页面开关控制显隐
+	const dynamicNav: NavBarLink | null = siteConfig.pages.dynamic
+		? LinkPresets[LinkPreset.Dynamic]
+		: null;
+
+	// 6. 统一组装导航栏链接（顺序：主页 → 动态 → 导航 → 文章 → 联系我 → 其他）
 	const links: (NavBarLink | LinkPreset)[] = [
 		LinkPreset.Home,
+		...(dynamicNav ? [dynamicNav] : []),
 		...(linksNav ? [linksNav] : []),
 		...(postsNav ? [postsNav] : []),
 		...(contactNav ? [contactNav] : []),

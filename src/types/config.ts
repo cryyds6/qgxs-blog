@@ -89,6 +89,7 @@ export type SiteConfig = {
 		archive: boolean; // 归档页面开关
 		about: boolean; // 关于页面开关
 		categories: boolean; // 图谱页面开关（/categories/，导航栏显示为「图谱」）
+		dynamic: boolean; // 动态页面开关（/dynamic/）
 	};
 
 	// 分页配置
@@ -208,6 +209,7 @@ export enum LinkPreset {
 	// qgxs 独有页面
 	Calendar = 20,
 	Music = 21,
+	Dynamic = 22,
 }
 
 export type NavBarLink = {
@@ -215,6 +217,7 @@ export type NavBarLink = {
 	url: string;
 	external?: boolean;
 	icon?: string; // 菜单项图标
+	hideDesktopMenuIcon?: boolean; // 桌面灵动岛展开菜单不显示图标（移动端菜单仍显示）
 	action?: string; // 可选：点击时触发的自定义事件名（不跳转页面）
 	activePathPrefixes?: string[]; // 额外激活路径前缀，用于聚合不直接对应菜单链接的页面
 	children?: (NavBarLink | LinkPreset)[]; // 支持子菜单，可以是NavBarLink或LinkPreset

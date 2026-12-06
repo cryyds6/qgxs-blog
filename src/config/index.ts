@@ -40,6 +40,7 @@ export type {
 	MermaidConfig,
 	MermaidThemeName,
 } from "../types/mermaidConfig";
+export type { DynamicConfig } from "../types/dynamicConfig";
 // 核心配置
 export { announcementConfig } from "./announcementConfig"; // 公告配置
 export { calendarConfig } from "./calendarConfig"; // 日历页面配置（qgxs 独有）
@@ -47,6 +48,7 @@ export { collectionsApiConfig } from "./collectionsApiConfig"; // 收藏API配�
 // 功能配置
 export { commentConfig } from "./commentConfig"; // 评论系统配置
 export { coverImageConfig } from "./coverImageConfig"; // 封面图配置
+export { dynamicConfig } from "./dynamicConfig"; // 动态页配置
 export { expressiveCodeConfig } from "./expressiveCodeConfig"; // 代码高亮配置
 export { fontConfig } from "./fontConfig"; // 字体配置
 export { footerConfig } from "./footerConfig"; // 页脚配置

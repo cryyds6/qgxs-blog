@@ -8,6 +8,12 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 		url: "/",
 		icon: "material-symbols:home",
 	},
+	[LinkPreset.Dynamic]: {
+		name: i18n(I18nKey.dynamic),
+		url: "/dynamic/",
+		icon: "material-symbols:forum-rounded",
+		hideDesktopMenuIcon: true,
+	},
 	[LinkPreset.About]: {
 		name: i18n(I18nKey.about),
 		url: "/about/",

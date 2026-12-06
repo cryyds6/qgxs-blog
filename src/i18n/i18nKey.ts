@@ -31,6 +31,23 @@ enum I18nKey {
 	tocSupportThanks = "tocSupportThanks",
 	music = "music",
 
+	// 动态页
+	dynamic = "dynamic",
+	dynamicDescription = "dynamicDescription",
+	dynamicEmpty = "dynamicEmpty",
+	dynamicSearch = "dynamicSearch",
+	dynamicNoResults = "dynamicNoResults",
+	dynamicLoading = "dynamicLoading",
+	dynamicAllYears = "dynamicAllYears",
+	dynamicProfile = "dynamicProfile",
+	dynamicPermalink = "dynamicPermalink",
+	dynamicCollapseGallery = "dynamicCollapseGallery",
+	dynamicViewOriginal = "dynamicViewOriginal",
+	dynamicPreviousImage = "dynamicPreviousImage",
+	dynamicNextImage = "dynamicNextImage",
+	dynamicViewImage = "dynamicViewImage",
+	dynamicSelectImage = "dynamicSelectImage",
+
 	// 公告栏
 	announcement = "announcement",
 	announcementClose = "announcementClose",
@@ -94,6 +111,7 @@ enum I18nKey {
 	// 分页
 	paginationPrev = "paginationPrev",
 	paginationNext = "paginationNext",
+	paginationJump = "paginationJump",
 	paginationPage = "paginationPage",
 	paginationOf = "paginationOf",
 	paginationStatus = "paginationStatus",
