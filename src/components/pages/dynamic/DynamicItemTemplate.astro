@@ -11,7 +11,10 @@ import { url } from "@/utils/url-utils";
 
 const profileName = homeConfig.name;
 const profileAvatar = siteConfig.avatar.owner;
-const profileLabel = i18n(I18nKey.dynamicProfile).replace("{name}", profileName);
+const profileLabel = i18n(I18nKey.dynamicProfile).replace(
+	"{name}",
+	profileName,
+);
 const profileUrl = url(dynamicConfig.profileUrl || "/about/");
 ---
 

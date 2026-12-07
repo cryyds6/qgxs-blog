@@ -36,11 +36,11 @@ export type {
 	SponsorItem,
 	SponsorMethod,
 } from "../types/config";
+export type { DynamicConfig } from "../types/dynamicConfig";
 export type {
 	MermaidConfig,
 	MermaidThemeName,
 } from "../types/mermaidConfig";
-export type { DynamicConfig } from "../types/dynamicConfig";
 // 核心配置
 export { announcementConfig } from "./announcementConfig"; // 公告配置
 export { calendarConfig } from "./calendarConfig"; // 日历页面配置（qgxs 独有）
