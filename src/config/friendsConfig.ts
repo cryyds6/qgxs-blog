@@ -259,6 +259,15 @@ export const friendsConfig: FriendLink[] = [
 		tags: ["Blog"],
 		weight: 5,
 		enabled: true,
+  	},
+    {
+		title: "ZhiJing’s Blog",
+		imgurl: "https://iwexe.top/avatar.webp",
+		desc: "Go with the flow.",
+		siteurl: "https://iwexe.top",
+		tags: ["Blog"],
+		weight: 5,
+		enabled: true,
 	},
 ];
 
