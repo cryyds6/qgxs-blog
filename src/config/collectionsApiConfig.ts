@@ -58,7 +58,7 @@ export const collectionsApiConfig: CollectionsApiConfig = {
 					icon: "https://www.3181314.xyz/icon.jpeg",
 					enabled: true,
 				},
-  				{
+				{
 					name: "Odd.G | 服务器实时监控",
 					url: "https://404.3181314.xyz/",
 					description: "Odd.G的CF-全球服务器实时监控",
