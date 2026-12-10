@@ -287,6 +287,15 @@ export const friendsConfig: FriendLink[] = [
 		weight: 5,
 		enabled: true,
 	},
+  	{
+		title: "有个站",
+		imgurl: "https://icon.nbvil.com/favicon?url=www.ygz.ink",
+		desc: "发现值得阅读的中文独立博客",
+		siteurl: "https://www.ygz.ink/",
+		tags: ["导航"],
+		weight: 5,
+		enabled: true,
+	},
 ];
 
 // 获取启用的友链并进行排序
