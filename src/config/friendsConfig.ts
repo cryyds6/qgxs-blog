@@ -287,7 +287,7 @@ export const friendsConfig: FriendLink[] = [
 		weight: 5,
 		enabled: true,
 	},
-  	{
+	{
 		title: "有个站",
 		imgurl: "https://icon.nbvil.com/favicon?url=www.ygz.ink",
 		desc: "发现值得阅读的中文独立博客",
